@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a1c2c">
 <title>Céphalides : l’énigme des Humains</title>
-<meta name="claude:search" content="Prototype technique d’un jeu d’aventure pédagogique en pixel art, en vue de dessus, jouable sur smartphone à l’horizontale. On déplace un jeune paléontologue céphalide avec une croix tactile ou le clavier, on parle à des personnages et on teste le texte, le son et la sauvegarde.">
+<meta name="claude:search" content="Jeu d’aventure pédagogique en pixel art, en vue de dessus, jouable sur smartphone à l’horizontale. Prologue, partie 1 : un jeune paléontologue céphalide découvre la carrière de Tentacule-sur-Roche, examine des fossiles, remet dans l’ordre les étapes de la fossilisation et répond aux idées reçues de son rival.">
 <style>
 /* =========================================================
    STYLE DE LA PAGE (écran, commandes tactiles, fenêtres)
@@ -148,61 +148,241 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.4";
+const VERSION = "0.6";
 
-// Personnages qui parlent (nom affiché au-dessus de la bulle)
+// Personnages et objets qui « parlent » (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
-  heros:   { nom: "{prenom}" },
-  nautile: { nom: "Vieux Nautile" },
-  kroa:    { nom: "Krôa" },
-  plaque:  { nom: "Plaque gravée" }
+  heros:     { nom: "{prenom}" },
+  nautile:   { nom: "Vieux Nautile" },
+  kroa:      { nom: "Krôa" },
+  gloubert:  { nom: "Gloubert Vitfait" },
+  pancarte:  { nom: "Pancarte" },
+  coquille:  { nom: "Trouvaille" },
+  empreinte: { nom: "Trouvaille" },
+  dent:      { nom: "Trouvaille" }
 };
 
-// Dialogues. Prototype M0 : texte neutre de test, sauf deux bulles de la
-// fiche N01, marquées provisoires (fiche encore 🔎, non validée).
+// Dialogues du prologue, partie 1 (tutoriel et énigme N01).
+// {A} et {B} sont remplacés par le nom du bouton : « A » / « B » sur
+// téléphone, « Espace » / « X » sur ordinateur.
 const DIALOGUES = {
+  // --- Entrée de la carrière ---
+  pancarte: [
+    { qui: "pancarte", texte: "Carrière de Tentacule-sur-Roche. Chantier de fouille de Vieux Nautile." },
+    { qui: "pancarte", texte: "Attention : fossiles fragiles. Pinceau obligatoire !" }
+  ],
   nautile_accueil: [
-    { qui: "nautile", texte: "Ah, te voilà, {prenom} ! Je suis Vieux Nautile, ton mentor." },
-    { qui: "nautile", texte: "Ce petit terrain sert à tester le jeu : les commandes, le texte, le son et la sauvegarde." },
-    { qui: "nautile", texte: "Test des accents : à â ä ç é è ê ë î ï ô ö ù û ü ÿ œ « » ’ …" },
-    { qui: "nautile", texte: "Majuscules : À Â Ç É È Ê Ë Î Ï Ô Ù Û Ü Œ. Chiffres : 0 1 2 3 4 5 6 7 8 9." },
-    { qui: "nautile", texte: "Krôa t'attend près de l'étang. Il va te montrer le bouton « Plus simple »." }
+    { qui: "nautile", texte: "Ah, te voilà, {prenom} ! Bienvenue dans ma carrière." },
+    { qui: "nautile", texte: "Ici, on fouille la roche pour trouver des fossiles. C'est ton premier jour de paléontologue !" },
+    { qui: "heros",   texte: "J'ai mon pinceau et mon sac. On commence quand ?" },
+    { qui: "nautile", texte: "Nous, les Céphalides, nous n'avons pas d'os. Alors des os changés en pierre… quel mystère !" },
+    { qui: "nautile", texte: "Krôa t'attend dans la carrière. Il va te montrer tes premières trouvailles." },
+    { qui: "nautile", texte: "Je m'écarte. Vas-y, et prends ton temps : ici, rien ne presse." }
   ],
-  nautile_retour: [
-    { qui: "nautile", texte: "Essaie aussi le Menu : sauvegarde, code de secours, son et vitesse du texte." }
+  nautile_rappel: [
+    { qui: "nautile", texte: "Krôa est dans la carrière. Devant un objet ou un personnage, appuie sur {A}." }
   ],
-  kroa_fiche: [
-    { qui: "kroa", texte: "Croâ ! Moi, c'est Krôa. Dans le vrai jeu, c'est moi qui te donnerai les indices." },
-    { qui: "kroa", texte: "Certaines bulles existent en deux versions. Touche « Plus simple » ou le bouton B pour changer." },
+  nautile_fin: [
+    { qui: "nautile", texte: "Gloubert est reparti ? Ha ! Il conclut toujours trop vite, celui-là." },
+    { qui: "nautile", texte: "Bravo, {prenom}. Tu sais maintenant comment se forme un fossile." },
+    { qui: "nautile", texte: "Prochaine étape : lire les couches de la falaise. Mais ce sera pour la suite du prologue !" }
+  ],
+
+  // --- Krôa ---
+  kroa_accueil: [
+    { qui: "kroa", texte: "Croâ ! Salut, {prenom} ! Moi, c'est Krôa, l'assistant le plus brillant du royaume." },
+    { qui: "kroa", ref: "N04", provisoire: true,
+      texte: "Et je descends des dinosaures, rien que ça ! Les oiseaux sont des dinosaures qui ont survécu.",
+      simple: "Et je descends des dinosaures ! Les oiseaux sont des dinosaures qui n'ont pas disparu." },
+    { qui: "kroa", texte: "Si une bulle a un onglet « Plus simple », touche-le (ou {B}) pour lire un texte plus facile. Essaie ici !" ,
+      simple: "Bravo, c'est le texte « Plus simple » ! Touche encore l'onglet (ou {B}) pour revenir au texte normal." },
+    { qui: "kroa", ref: "N01", provisoire: true,
+      texte: "Un fossile, c'est un reste ou une trace d'un être vivant, conservé dans une roche.",
+      simple: "Un fossile, c'est ce qui reste d'un être vivant très ancien, conservé dans la pierre." },
+    { qui: "kroa", texte: "Trois trouvailles brillent dans la carrière. Examine-les avec {A}, puis reviens me voir !" }
+  ],
+  kroa_rappel: [
+    { qui: "kroa", texte: "Il te reste des trouvailles à examiner. Cherche les petites étoiles qui brillent !" }
+  ],
+  kroa_avant_enigme: [
+    { qui: "kroa", texte: "Une coquille, une trace de pas, une dent… Tu as l'œil, {prenom} !" },
+    { qui: "kroa", texte: "Mais comment un être vivant devient-il un fossile ? Remets les étapes dans l'ordre." }
+  ],
+  kroa_reprise: [
+    { qui: "kroa", texte: "On reprend l'énigme ? Croâ !" }
+  ],
+  kroa_apres_enigme: [
+    { qui: "kroa", texte: "Gloubert Vitfait t'attend. Il a un avis sur tout… surtout quand il a tort !" }
+  ],
+  kroa_fin: [
+    { qui: "kroa", texte: "Retourne voir Vieux Nautile, à l'entrée de la carrière. Croâ !" }
+  ],
+
+  // --- Les trois trouvailles (N01) ---
+  trouvaille_coquille: [
+    { qui: "heros", texte: "Je dégage la roche avec mon pinceau… tout doucement…" },
+    { qui: "coquille", ref: "N01", provisoire: true,
+      texte: "Une coquille enroulée, changée en pierre. C'est un reste d'animal : un fossile !",
+      simple: "Une coquille devenue pierre. C'est un fossile !" }
+  ],
+  trouvaille_empreinte: [
+    { qui: "heros", texte: "Pas d'os ici… Juste une forme creusée dans la roche." },
+    { qui: "empreinte", ref: "N01", provisoire: true,
+      texte: "L'empreinte d'un pas à trois doigts. C'est une trace d'être vivant : c'est aussi un fossile !",
+      simple: "C'est la trace d'un pas. Une trace, c'est aussi un fossile !" }
+  ],
+  trouvaille_dent: [
+    { qui: "heros", texte: "Quelque chose de pointu dépasse de la roche…" },
+    { qui: "dent", ref: "N01", provisoire: true,
+      texte: "Une dent changée en pierre. Les parties dures, comme les dents, se conservent mieux que les parties molles.",
+      simple: "Une dent devenue pierre. Les parties dures restent mieux que la chair." }
+  ],
+
+  // --- Après l'énigme N01 (explication de Krôa) ---
+  kroa_n01_reussite: [
+    { qui: "kroa", texte: "Croâ ! Parfait ! Voilà comment se forme un fossile." },
     { qui: "kroa", ref: "N01", provisoire: true,
       texte: "Un fossile est un reste (os, coquille, dent) ou une trace (empreinte, terrier) d'un être vivant, conservé dans une roche.",
-      simple: "Un fossile, c'est ce qui reste d'un être vivant très ancien, transformé en pierre." },
+      simple: "Un fossile, c'est ce qui reste d'un être vivant très ancien : un os, une coquille, ou même une trace." },
     { qui: "kroa", ref: "N01", provisoire: true,
       texte: "La fossilisation est rare. L'organisme doit être recouvert rapidement par des sédiments.",
-      simple: "Il faut qu'il soit vite couvert de boue ou de sable." },
-    { qui: "kroa", texte: "Ces deux bulles viennent de la fiche N01, encore en attente de validation. Croâ !" }
+      simple: "C'est rare. Il faut qu'il soit vite couvert de boue ou de sable." },
+    { qui: "kroa", ref: "N01", provisoire: true,
+      texte: "Les parties molles se décomposent. Les parties dures sont peu à peu remplacées ou imprégnées par des minéraux apportés par l'eau.",
+      simple: "Ensuite, des minéraux apportés par l'eau remplacent petit à petit les parties dures, comme les os." },
+    { qui: "kroa", ref: "N01", provisoire: true,
+      texte: "La science qui étudie les fossiles s'appelle la paléontologie. C'est ton métier, {prenom} !" },
+    { qui: "kroa", texte: "Oh non… Voilà Gloubert Vitfait. Il a toujours un avis sur tout. Va lui parler !" }
   ],
-  plaque_test: [
-    { qui: "plaque", texte: "Une plaque gravée, très résistante. Dans le vrai jeu, elle portera un message laissé par les humains." },
-    { qui: "plaque", texte: "Pour l'instant, c'est un test : ouvre le Menu, puis Sauvegarde, et essaie le code de secours." }
+
+  // --- Gloubert Vitfait ---
+  gloubert_occupe: [
+    { qui: "gloubert", texte: "Pas maintenant ! Je fais une découverte capitale. Enfin… je crois." }
+  ],
+  gloubert_intro: [
+    { qui: "gloubert", texte: "Tiens, tiens ! La nouvelle recrue de Vieux Nautile !" },
+    { qui: "gloubert", texte: "Moi, Gloubert Vitfait, je sais déjà tout sur les fossiles. Écoute bien !" }
+  ],
+  gloubert_fin: [
+    { qui: "gloubert", texte: "Bon, bon, bon. Tu as peut-être raison… sur des détails." },
+    { qui: "gloubert", texte: "Je file faire une découverte vraiment capitale. Adieu !" },
+    { qui: "kroa", texte: "Croâ ! Tu lui as répondu avec des preuves, pas avec des « c'est évident ». Bravo !" },
+    { qui: "kroa", texte: "Retourne voir Vieux Nautile, à l'entrée de la carrière." }
   ]
 };
+
+// Énigme N01 : remettre dans l'ordre les étapes de la fossilisation.
+// « etapes » est dans le BON ordre. « ordreAffiche » donne l'ordre des
+// cartes à l'écran (numéros des étapes, en commençant à 0).
+// « erreur » : ce que Krôa explique si on choisit cette carte trop tôt.
+const ENIGME_N01 = {
+  ref: "N01", provisoire: true,
+  titre: "Énigme : comment se forme un fossile ?",
+  consigne: "Touche les 4 étapes dans l'ordre, de la première à la dernière.",
+  consigneClavier: "Choisis les 4 étapes dans l'ordre, de la première à la dernière.",
+  etapes: [
+    { court: "Mort", texte: "L'être vivant meurt." },
+    { court: "Enfoui", texte: "Il est vite recouvert de sédiments (boue, sable).",
+      erreur: "Pour être recouvert de sédiments, il faut d'abord… être mort ! Cherche le tout début de l'histoire.",
+      erreurSimple: "Il faut d'abord que l'être vivant meure." },
+    { court: "Décomposé", texte: "Sous les sédiments, ses parties molles se décomposent.",
+      erreur: "Cette carte dit « sous les sédiments ». Il faut donc d'abord que l'être vivant mort soit recouvert.",
+      erreurSimple: "Il faut d'abord qu'il soit couvert de boue ou de sable." },
+    { court: "Minéraux", texte: "L'eau apporte des minéraux qui remplacent les parties dures.",
+      erreur: "Les minéraux arrivent très lentement, tout à la fin. D'abord, le corps doit être protégé sous les sédiments.",
+      erreurSimple: "Les minéraux, c'est la dernière étape. Elle est très lente." }
+  ],
+  ordreAffiche: [2, 0, 3, 1],
+  indice: [
+    { qui: "kroa", texte: "Pense à une histoire : au début, l'être vivant est encore là. À la fin, il ne reste que de la pierre." }
+  ],
+  reussite: "kroa_n01_reussite",
+  drapeau: "n01_reussi"
+};
+
+// Débat avec Gloubert (idées reçues de la fiche N01). Pour chaque
+// question : ce que dit Gloubert, la question, puis les réponses.
+// juste: true = la bonne réponse. « retour » = ce qui est dit ensuite
+// (par le héros si c'est juste, par Krôa si c'est faux).
+const DEBAT_N01 = [
+  { ref: "N01",
+    gloubert: "Tous les êtres vivants finissent un jour en fossiles. C'est évident !",
+    question: "Gloubert a-t-il raison ?",
+    choix: [
+      { texte: "Oui, avec le temps, ils deviennent tous des fossiles.",
+        retour: "Non ! La plupart des êtres vivants se décomposent sans laisser de trace. La fossilisation est rare.",
+        retourSimple: "Non : presque tous pourrissent et disparaissent. Devenir fossile, c'est rare." },
+      { texte: "Non : c'est rare, il faut être vite recouvert de sédiments.", juste: true,
+        retour: "Non, Gloubert : c'est rare. Il faut être recouvert très vite par des sédiments.",
+        retourSimple: "Non : c'est rare. Il faut être vite couvert de boue ou de sable." },
+      { texte: "Oui, s'ils restent assez longtemps à l'air libre.",
+        retour: "À l'air libre, rien ne protège le corps : il se décompose. Il faut au contraire être vite recouvert de sédiments.",
+        retourSimple: "À l'air libre, le corps pourrit. Il faut vite être couvert de boue ou de sable." }
+    ],
+    reaction: "Hum… Bon. Rare. Si tu veux." },
+  { ref: "N01",
+    gloubert: "En tout cas, c'est la pression des roches qui change les os en pierre. Tout le monde le sait !",
+    question: "Qu'est-ce qui change surtout les parties dures en pierre ?",
+    choix: [
+      { texte: "La pression des couches de roche.",
+        retour: "C'est une idée très répandue, même dans certains livres ! Mais ce sont surtout les minéraux apportés par l'eau qui font le travail.",
+        retourSimple: "Beaucoup de gens le croient. Mais c'est surtout l'eau, avec ses minéraux, qui change les os en pierre." },
+      { texte: "La chaleur du soleil.",
+        retour: "Sous les sédiments, le soleil n'arrive pas ! Ce sont surtout les minéraux apportés par l'eau qui font le travail.",
+        retourSimple: "Le soleil n'arrive pas sous la boue. C'est l'eau, avec ses minéraux, qui fait le travail." },
+      { texte: "L'eau chargée de minéraux.", juste: true,
+        retour: "C'est surtout l'eau chargée de minéraux. Peu à peu, ils remplacent ou imprègnent les parties dures.",
+        retourSimple: "C'est surtout l'eau. Elle apporte des minéraux qui remplacent petit à petit les os." }
+    ],
+    reaction: "L'eau ? Pfff… J'allais le dire." },
+  { ref: "N01",
+    gloubert: "Et ta trace de pas, là… Pas d'os, pas de fossile ! Jette-la.",
+    question: "L'empreinte de pas est-elle un fossile ?",
+    choix: [
+      { texte: "Oui : un fossile peut être une trace d'être vivant.", juste: true,
+        retour: "Un fossile peut être un reste, mais aussi une trace, comme une empreinte ou un terrier !",
+        retourSimple: "Une trace de pas, c'est aussi un fossile !" },
+      { texte: "Non : un fossile, c'est forcément un os.",
+        retour: "Pas forcément ! Un fossile peut être un reste (os, coquille, dent) ou une trace (empreinte, terrier).",
+        retourSimple: "Non : une coquille, une dent ou une trace de pas, ce sont aussi des fossiles." }
+    ],
+    reaction: "Une trace… Hmpf. Je le savais, évidemment." }
+];
+
+// Objectif affiché en haut de l'écran (le premier qui n'est pas atteint).
+// « si » = drapeau à obtenir. « compte » = trouvailles examinées sur 3.
+const OBJECTIFS = [
+  { si: "pancarte_lue",   texte: "Avance jusqu'à la pancarte et lis-la avec {A}" },
+  { si: "nautile_parle",  texte: "Parle à Vieux Nautile, devant la carrière" },
+  { si: "kroa_parle",     texte: "Entre dans la carrière et parle à Krôa" },
+  { si: "trouvailles",    texte: "Examine les trouvailles qui brillent", compte: true },
+  { si: "n01_reussi",     texte: "Retourne voir Krôa" },
+  { si: "gloubert_refute", texte: "Parle à Gloubert Vitfait" },
+  { si: "partie1_finie",  texte: "Retourne voir Vieux Nautile" },
+  { si: null,             texte: "Fin de la partie 1 du prologue. La suite arrive bientôt !" }
+];
 
 // Textes de l'interface
 const TEXTES = {
   titre: "Céphalides :\nl'énigme des Humains",   // \n = retour à la ligne
-  sousTitre: "UAA 16 · prototype technique M0 · v" + VERSION,
+  sousTitre: "UAA 16 · prologue, partie 1 · v" + VERSION,
   toucher: "Touchez l'écran pour commencer",
   toucherClavier: "Appuyez sur Espace ou cliquez pour commencer",
   continuer: "Touchez pour continuer",
   intro: [
     "Ce jeu se passe dans un futur très lointain, des dizaines de millions d'années après la disparition des humains.",
-    "Le monde, les Céphalides et les autres habitants sont imaginaires. La science, elle, sera exacte.",
-    "Ceci est un prototype technique : on y teste les commandes, le texte, le son et la sauvegarde."
+    "Le monde, les Céphalides et les autres habitants sont imaginaires. La science, elle, est exacte.",
+    "Version de test : seule la première partie du prologue est jouable."
   ],
-  aideTactile: "Croix : se déplacer · A : parler · Menu : réglages",
-  aideClavier: "Flèches ou ZQSD : se déplacer · Espace : parler · Échap : menu",
-  carnetBientot: "Le carnet de fouilles arrivera dans un prochain chapitre.",
+  aideTactile: "Croix : se déplacer · A : agir · Menu : réglages",
+  aideClavier: "Flèches ou ZQSD : se déplacer · Espace : agir · Échap : menu",
+  carnetBientot: "Le carnet de fouilles arrivera bientôt.",
+  objectif: "Objectif : ",
+  enigmeAideTactile: "Touche une carte · B : un indice",
+  enigmeAideClavier: "Espace : choisir · X : un indice",
+  enigmeQuitter: "Quitter l'énigme",
+  enigmeQuittee: "Parle à Krôa pour reprendre l'énigme.",
+  finPartie1: "Fin de la partie 1 du prologue. Merci d'avoir joué !",
   quitte: "Partie quittée. Tu peux fermer cet onglet.",
   quitteSansSauver: "Partie quittée sans sauvegarder. Tu peux fermer cet onglet.",
   quitterQuestion: "Quitter la partie ?",
@@ -213,58 +393,72 @@ const TEXTES = {
   provisoire: "provisoire"
 };
 
-// Carte du terrain de test (40 × 24 tuiles de 16 px).
+// Carte : la carrière de Tentacule-sur-Roche (40 × 24 tuiles de 16 px).
 //  .  herbe        ,  herbe fleurie   =  chemin     ~  eau      s  sable
 //  T  arbre        #  falaise (couches de roche)    o  rocher   m  muret
+//  g  sol de la carrière (gravier)    r  rocher sur le sol de la carrière
+const CARTE_ID = "carriere";
 const CARTE = [
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-  "TTTT##########################TTTTTTTTTT",
-  "TT..##########################..,...TTTT",
-  "TT..##########################......TTTT",
-  "T...##########################.......TTT",
-  "T.,.......................,..........TTT",
-  "T..........==...................,.....TT",
-  "T..o.......==........mmmmmmm..........TT",
-  "T..........==........m.....m.....T....TT",
-  "TT.....,...=========.m..,..m..........TT",
-  "TT.........==......=.m.....m....T.....TT",
-  "T..........==......=.mmm=mmm..........TT",
-  "T...T......==......=....=.............TT",
-  "T..........==......======......ssss...TT",
-  "T.,........==.................s~~~~s..TT",
-  "TT.........==......,.........s~~~~~~s.TT",
-  "TT...T.....==................s~~~~~~s.TT",
-  "T..........==.......o........s~~~~~~s.TT",
-  "T.....,....==.................s~~~~s..TT",
-  "T..........==..................ssss...TT",
-  "TT...T.....==.......,.....T...........TT",
-  "TT.........==.............,......T...TTT",
-  "TTT........==.......................TTTT",
-  "TTTTTTTTTTT==TTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  "TTTT################################TTTT",
+  "TTTT################################TTTT",
+  "TT..################################..TT",
+  "TT,.################################..TT",
+  "T...################################...T",
+  "T..mggggggggggggggggggggggggggggggggm..T",
+  "T..mgggggggggggggggggggggggggggggrggm..T",
+  "T..mggggggggggggggggggggggggggggggggm..T",
+  "T..mggggggggggggggggggggggggggggggggm..T",
+  "T..mggggggggggggggggggggggggggggggggm..T",
+  "T..mgrgggggggggggggggggggrggggggggggm..T",
+  "T..mgggggggrggggggggggggggggggggggrgm..T",
+  "T..mmmmmmmmmmmmmmmm=mmmmmmmmmmmmmmmmm..T",
+  "T.....,............==....o.............T",
+  "T...T..............==.....T....ssss....T",
+  "T...........,......==.........s~~~~s...T",
+  "T..................==..,.....s~~~~~~s..T",
+  "T........T.........==........s~~~~~~s..T",
+  "T...............,..==......,..s~~~~s...T",
+  "T..T.......o.......==..........ssss....T",
+  "T......,......T....==...T..........,...T",
+  "T..................==..................T",
+  "TTTTTTTTTTTTTTTTTTT==TTTTTTTTTTTTTTTTTTT"
 ];
 
 // Position de départ du héros (en tuiles)
-const DEPART = { tx: 11, ty: 15, dir: "haut" };
+const DEPART = { tx: 19, ty: 21, dir: "haut" };
 
-// Personnages et objets placés sur la carte (positions en tuiles)
+// Personnages et objets placés sur la carte (positions en tuiles).
+//  ensuite : nouvelle place une fois le drapeau « si » obtenu
+//  absentSi : l'objet disparaît une fois ce drapeau obtenu
+//  trouvaille : objet à examiner (une petite étoile brille au-dessus)
 const OBJETS_CARTE = [
-  { id: "nautile", sprite: "nautile", tx: 17, ty: 5, dir: "bas", dialogue: "nautile_accueil", dialogueEnsuite: "nautile_retour" },
-  { id: "kroa",    sprite: "kroa",    tx: 31, ty: 13, dialogue: "kroa_fiche" },
-  { id: "plaque",  sprite: "plaque",  tx: 24, ty: 8,  dialogue: "plaque_test" }
+  { id: "pancarte",  sprite: "pancarte",  tx: 19, ty: 18 },
+  { id: "nautile",   sprite: "nautile",   tx: 19, ty: 13, dir: "bas",
+    ensuite: { si: "nautile_parle", tx: 21, ty: 14, dir: "gauche" } },
+  { id: "kroa",      sprite: "kroa",      tx: 18, ty: 9 },
+  { id: "coquille",  sprite: "coquille",  tx: 8,  ty: 7,  trouvaille: true },
+  { id: "empreinte", sprite: "empreinte", tx: 14, ty: 11, trouvaille: true },
+  { id: "dent",      sprite: "dent",      tx: 28, ty: 7,  trouvaille: true },
+  { id: "gloubert",  sprite: "gloubert",  tx: 31, ty: 10, dir: "gauche", absentSi: "gloubert_refute" }
 ];
 
 // Emplacements pour les images fournies par l'enseignant·e (PNG en base64).
 // Laisser "" pour garder le dessin fait par le code.
-//  heros, nautile : planche de 48 × 96 px (3 images de marche × 4 directions :
-//                   bas, haut, gauche, droite ; chaque image 16 × 24 px)
+//  heros, nautile, gloubert : planche de 48 × 96 px (3 images de marche ×
+//                   4 directions : bas, haut, gauche, droite ; 16 × 24 px)
 //  kroa           : planche de 32 × 16 px (2 images de 16 × 16 px)
-//  plaque         : 16 × 16 px        arbre : 16 × 24 px
+//  pancarte, coquille, empreinte, dent : 16 × 16 px     arbre : 16 × 24 px
 // Exemple : heros: "data:image/png;base64,iVBORw0KGgo..."
 const IMAGES_FOURNIES = {
   heros: "",
   nautile: "",
+  gloubert: "",
   kroa: "",
-  plaque: "",
+  pancarte: "",
+  coquille: "",
+  empreinte: "",
+  dent: "",
   arbre: ""
 };
 
@@ -274,7 +468,7 @@ const IMAGES_FOURNIES = {
 const LARGEUR = 384, HAUTEUR = 216, TUILE = 16;
 const COLS = CARTE[0].length, LIGNES = CARTE.length;
 const CARTE_L = COLS * TUILE, CARTE_H = LIGNES * TUILE;
-const SOLIDES = { "T": 1, "#": 1, "~": 1, "o": 1, "m": 1 };
+const SOLIDES = { "T": 1, "#": 1, "~": 1, "o": 1, "m": 1, "r": 1 };
 const DIRS = ["bas", "haut", "gauche", "droite"];
 const VITESSE_MARCHE = 1.25;               // pixels par image (60 images/s)
 const VITESSES_TEXTE = [
@@ -294,6 +488,8 @@ const etat = {
   heros: { x: 0, y: 0, dir: "bas", anim: 0, bouge: false },
   pnj: [],
   dialogue: null,
+  enigme: null,         // énigme en cours (voir ENIGME_N01)
+  debat: null,          // débat en cours avec Gloubert
   menus: [],
   modale: false,
   toasts: [],
@@ -321,12 +517,17 @@ function libre(x, y) {
   return true;
 }
 
+// Place les personnages et objets selon l'avancement (drapeaux)
 function initialiserCarte() {
-  etat.pnj = OBJETS_CARTE.map(o => ({
-    id: o.id, sprite: o.sprite, dialogue: o.dialogue, dialogueEnsuite: o.dialogueEnsuite,
-    x: o.tx * TUILE + 8, y: o.ty * TUILE + 13, dir: o.dir || "bas", dirBase: o.dir || "bas"
-  }));
+  const D = etat.drapeaux;
+  etat.pnj = OBJETS_CARTE.filter(o => !(o.absentSi && D[o.absentSi])).map(o => {
+    const pos = (o.ensuite && D[o.ensuite.si]) ? o.ensuite : o;
+    const dir = pos.dir || o.dir || "bas";
+    return { id: o.id, sprite: o.sprite, trouvaille: !!o.trouvaille,
+      x: pos.tx * TUILE + 8, y: pos.ty * TUILE + 13, dir, dirBase: dir };
+  });
 }
+const CEPHALIDES = { nautile: 1, gloubert: 1 };   // sprites de 16 × 24 px
 function placerHerosDepart() {
   const h = etat.heros;
   h.x = DEPART.tx * TUILE + 8; h.y = DEPART.ty * TUILE + 12; h.dir = DEPART.dir; h.anim = 0; h.bouge = false;
@@ -367,11 +568,12 @@ function maj() {
   }
   if (etat.ecran !== "jeu") return;
   if (etat.dialogue) { majDialogue(appuis, taps); return; }
+  if (etat.enigme) { majEnigme(appuis, taps); return; }
 
   if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
   if (appuis.has("A")) {
     const c = cibleDevant();
-    if (c) { parlerA(c); return; }
+    if (c) { interagir(c); return; }
   }
   if (appuis.has("B")) toast(TEXTES.carnetBientot);
 
@@ -395,16 +597,169 @@ function maj() {
   }
 }
 
-function parlerA(p) {
-  if (p.sprite === "nautile") {
+/* ---------- Scénario du prologue, partie 1 ---------- */
+function sauverEtIndiquer() { if (sauverPartie(true)) etat.indicSauve = 90; }
+function nbTrouvailles() {
+  return OBJETS_CARTE.filter(o => o.trouvaille && etat.drapeaux["vu_" + o.id]).length;
+}
+function nbTrouvaillesTotal() { return OBJETS_CARTE.filter(o => o.trouvaille).length; }
+function drapeauAtteint(cle) {
+  if (cle === "trouvailles") return nbTrouvailles() >= nbTrouvaillesTotal();
+  return !!etat.drapeaux[cle];
+}
+function objectifActuel() {
+  for (const o of OBJECTIFS) {
+    if (o.si && drapeauAtteint(o.si)) continue;
+    return o.texte + (o.compte ? " (" + nbTrouvailles() + "/" + nbTrouvaillesTotal() + ")" : "");
+  }
+  return "";
+}
+// Personnage vers lequel pointe l'objectif (un « ! » s'affiche au-dessus)
+function cibleObjectif() {
+  const D = etat.drapeaux;
+  if (!D.pancarte_lue) return "pancarte";
+  if (!D.nautile_parle) return "nautile";
+  if (!D.kroa_parle) return "kroa";
+  if (!drapeauAtteint("trouvailles")) return null;     // les étoiles suffisent
+  if (!D.n01_reussi) return "kroa";
+  if (!D.gloubert_refute) return "gloubert";
+  if (!D.partie1_finie) return "nautile";
+  return null;
+}
+
+// Appui sur A devant un personnage ou un objet
+function interagir(p) {
+  const D = etat.drapeaux;
+  if (CEPHALIDES[p.sprite]) {
     const h = etat.heros;
     p.dir = { bas: "haut", haut: "bas", gauche: "droite", droite: "gauche" }[h.dir];
   }
-  const id = (p.dialogueEnsuite && etat.drapeaux["vu_" + p.id]) ? p.dialogueEnsuite : p.dialogue;
-  ouvrirDialogue(id, () => {
-    etat.drapeaux["vu_" + p.id] = true;
+  // Fin d'un dialogue : on note le drapeau, on replace les personnages, on sauvegarde
+  const finir = (cle, ensuite) => () => {
+    if (cle) D[cle] = true;
     p.dir = p.dirBase;
-    if (sauverPartie(true)) etat.indicSauve = 90;
+    initialiserCarte();
+    sauverEtIndiquer();
+    if (ensuite) ensuite();
+  };
+  if (p.trouvaille) { ouvrirDialogue("trouvaille_" + p.id, finir("vu_" + p.id)); return; }
+  switch (p.id) {
+    case "pancarte": ouvrirDialogue("pancarte", finir("pancarte_lue")); break;
+    case "nautile":
+      if (!D.nautile_parle) ouvrirDialogue("nautile_accueil", finir("nautile_parle"));
+      else if (D.gloubert_refute) {
+        const premiereFois = !D.partie1_finie;
+        ouvrirDialogue("nautile_fin", finir("partie1_finie", () => { if (premiereFois) { toast(TEXTES.finPartie1, 420); Son.effet("sauve"); } }));
+      }
+      else ouvrirDialogue("nautile_rappel", finir());
+      break;
+    case "kroa":
+      if (!D.kroa_parle) ouvrirDialogue("kroa_accueil", finir("kroa_parle"));
+      else if (!drapeauAtteint("trouvailles")) ouvrirDialogue("kroa_rappel", finir());
+      else if (!D.n01_reussi) {
+        ouvrirDialogue(D.enigme_vue ? "kroa_reprise" : "kroa_avant_enigme", finir("enigme_vue", () => lancerEnigme(ENIGME_N01)));
+      }
+      else if (!D.gloubert_refute) ouvrirDialogue("kroa_apres_enigme", finir());
+      else ouvrirDialogue("kroa_fin", finir());
+      break;
+    case "gloubert":
+      if (!D.n01_reussi) ouvrirDialogue("gloubert_occupe", finir());
+      else lancerDebat(p);
+      break;
+  }
+}
+
+/* ---------- Énigme : remettre des étapes dans l'ordre ---------- */
+function lancerEnigme(def) {
+  etat.enigme = { def, places: 0, sel: 0, secousse: -1, tSecousse: 0, fin: 0, rects: [] };
+  etat.enigme.sel = premiereCarteLibre();
+  Son.effet("menu");
+}
+function carteLibre(rang) { const e = etat.enigme; return e.def.ordreAffiche[rang] >= e.places; }
+function premiereCarteLibre() {
+  const e = etat.enigme;
+  for (let r = 0; r < e.def.ordreAffiche.length; r++) if (carteLibre(r)) return r;
+  return 0;
+}
+function majEnigme(appuis, taps) {
+  const e = etat.enigme, def = e.def, n = def.ordreAffiche.length;
+  if (e.tSecousse > 0) e.tSecousse--;
+  if (e.fin > 0) { if (--e.fin === 0) terminerEnigme(); return; }
+  if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
+  if (appuis.has("B")) { ouvrirDialogue(def.indice); return; }
+  for (const a of appuis.liste || []) {
+    const pas = a === "haut" ? -1 : a === "bas" ? 1 : 0;
+    if (!pas) continue;
+    let r = e.sel;
+    for (let k = 0; k < n; k++) { r = (r + pas + n) % n; if (carteLibre(r)) break; }
+    e.sel = r; Son.effet("blip");
+  }
+  let choisi = appuis.has("A") ? e.sel : -1;
+  for (const t of taps) {
+    if (e.rectIndice && dans(t, e.rectIndice)) { ouvrirDialogue(def.indice); return; }
+    for (const r of e.rects) if (dans(t, r) && carteLibre(r.rang)) { e.sel = r.rang; choisi = r.rang; }
+  }
+  if (choisi >= 0 && carteLibre(choisi)) choisirCarte(choisi);
+}
+function choisirCarte(rang) {
+  const e = etat.enigme, def = e.def, num = def.ordreAffiche[rang];
+  if (num === e.places) {
+    e.places++;
+    if (e.places >= def.etapes.length) { e.fin = 50; Son.effet("sauve"); }
+    else { Son.effet("ok"); e.sel = premiereCarteLibre(); }
+  } else {
+    const et = def.etapes[num];
+    e.secousse = rang; e.tSecousse = 24;
+    Son.effet("erreur");
+    ouvrirDialogue([{ qui: "kroa", ref: def.ref, provisoire: def.provisoire, texte: et.erreur, simple: et.erreurSimple }]);
+  }
+}
+function terminerEnigme() {
+  const def = etat.enigme.def;
+  etat.enigme = null;
+  etat.drapeaux[def.drapeau] = true;
+  sauverEtIndiquer();
+  ouvrirDialogue(def.reussite, () => { initialiserCarte(); sauverEtIndiquer(); });
+}
+function quitterEnigme() {
+  fermerMenus(); etat.enigme = null; toast(TEXTES.enigmeQuittee, 240);
+}
+
+/* ---------- Débat avec Gloubert : choisir la bonne réponse ---------- */
+function lancerDebat(p) {
+  etat.debat = { i: 0, pnj: p };
+  ouvrirDialogue("gloubert_intro", poserQuestion);
+}
+function poserQuestion() {
+  const q = DEBAT_N01[etat.debat.i];
+  ouvrirDialogue([{ qui: "gloubert", texte: q.gloubert }], () => ouvrirChoix(q));
+}
+function ouvrirChoix(q) {
+  ouvrirMenu({ titre: q.question, note: "Gloubert : « " + q.gloubert + " »", annulable: false,
+    items: q.choix.map(c => ({ txt: c.texte, action: () => { fermerMenus(); repondre(q, c); } })) });
+}
+function repondre(q, c) {
+  if (c.juste) {
+    Son.effet("ok");
+    ouvrirDialogue([
+      { qui: "heros", ref: q.ref, provisoire: true, texte: c.retour, simple: c.retourSimple },
+      { qui: "gloubert", texte: q.reaction }
+    ], questionSuivante);
+  } else {
+    Son.effet("erreur");
+    ouvrirDialogue([{ qui: "kroa", ref: q.ref, provisoire: true, texte: c.retour, simple: c.retourSimple }], () => ouvrirChoix(q));
+  }
+}
+function questionSuivante() {
+  const d = etat.debat;
+  if (!d) return;
+  d.i++;
+  if (d.i < DEBAT_N01.length) { poserQuestion(); return; }
+  etat.debat = null;
+  ouvrirDialogue("gloubert_fin", () => {
+    etat.drapeaux.gloubert_refute = true;
+    initialiserCarte();          // Gloubert s'en va
+    sauverEtIndiquer();
   });
 }
 
@@ -414,10 +769,13 @@ function parlerA(p) {
 function typographier(s) {
   return s.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ ([»:;!?])/g, "\u00a0$1");
 }
-function remplir(s) { return typographier(s.replace(/\{prenom\}/g, etat.prenom || "…")); }
+function nomsBoutons(s) {
+  return s.replace(/\{A\}/g, Commandes.tactile ? "A" : "Espace").replace(/\{B\}/g, Commandes.tactile ? "B" : "X");
+}
+function remplir(s) { return typographier(nomsBoutons(s.replace(/\{prenom\}/g, etat.prenom || "…"))); }
 
 function ouvrirDialogue(id, fin) {
-  const bulles = DIALOGUES[id];
+  const bulles = Array.isArray(id) ? id : DIALOGUES[id];
   if (!bulles) { console.warn("Dialogue introuvable : " + id); return; }
   etat.dialogue = { bulles, i: 0, page: 0, car: 0, fin, pages: null };
   preparerBulle();
@@ -464,10 +822,21 @@ function majDialogue(appuis, taps) {
 
 // Vérification au chargement : signale dans la console les bulles trop longues
 function verifierTextes() {
-  for (const id in DIALOGUES) DIALOGUES[id].forEach((b, i) => {
+  const tous = Object.assign({}, DIALOGUES);
+  tous.enigme_indice = ENIGME_N01.indice;
+  tous.enigme_erreurs = ENIGME_N01.etapes.filter(e => e.erreur).map(e => ({ qui: "kroa", texte: e.erreur, simple: e.erreurSimple }));
+  DEBAT_N01.forEach((q, k) => {
+    tous["debat_" + k] = [{ qui: "gloubert", texte: q.gloubert }, { qui: "gloubert", texte: q.reaction }]
+      .concat(q.choix.map(c => ({ qui: "kroa", texte: c.retour, simple: c.retourSimple })));
+    q.choix.forEach(c => { if (mesurer(typographier(c.texte)) > LARGEUR - 40) console.warn("Réponse trop longue : " + c.texte); });
+  });
+  ENIGME_N01.etapes.forEach(e => {
+    if (couperLignes(typographier(e.texte), 336).length > 1) console.warn("Carte d'énigme sur 2 lignes : " + e.texte);
+  });
+  for (const id in tous) tous[id].forEach((b, i) => {
     for (const cle of ["texte", "simple"]) {
       if (!b[cle]) continue;
-      const n = couperLignes(typographier(b[cle].replace(/\{prenom\}/g, "Wwwwwwwwwwww")), ZONE_TEXTE_L).length;
+      const n = couperLignes(typographier(b[cle].replace(/\{prenom\}/g, "Wwwwwwwwwwww").replace(/\{[AB]\}/g, "Espace")), ZONE_TEXTE_L).length;
       if (n > 3) console.warn(`Bulle trop longue (${n} lignes) : ${id}, bulle ${i + 1}, ${cle}`);
     }
     if (!PERSONNAGES[b.qui]) console.warn(`Personnage inconnu « ${b.qui} » dans ${id}`);
@@ -690,9 +1059,9 @@ function couperLignes(s, largeur) {
 /* ---------- Sprites dessinés par le code ---------- */
 const SPRITES = {};
 const PALETTES = {
-  heros:   { base: "#b13e53", ombre: "#5d275d", clair: "#ef7d57" },
-  nautile: { base: "#c9a3d9", ombre: "#5d275d", clair: "#f4f4f4" },
-  gloubert:{ base: "#ef7d57", ombre: "#b13e53", clair: "#ffcd75" }
+  heros:   { base: "#ef7d57", ombre: "#b13e53", clair: "#ffcd75" },
+  nautile: { base: "#94b0c2", ombre: "#566c86", clair: "#f4f4f4" },
+  gloubert:{ base: "#c9a3d9", ombre: "#5d275d", clair: "#f4f4f4" }
 };
 
 // Céphalide (descendant imaginaire des poulpes) : 16 × 24 px
@@ -724,38 +1093,31 @@ function dessinerCephalide(c, pal, dir, f, perso) {
     rect(c, 2, 9, 3, 3, "#f4f4f4"); rect(c, 2, 10, 2, 2, "#1a1c2c");
   }
   if (perso === "heros") {
-    // Héros : casquette, sacoche en bandoulière et pinceau de fouilleur
+    // Héros : casquette verte portée à l'envers, pinceau glissé dans la
+    // casquette, sacoche dans le dos (invisible de face)
     const haut = dir === "haut";
-    // Bandoulière et sacoche
-    if (cote) { rect(c, 5, 12, 8, 1, "#7a4841"); rect(c, 10, 13, 4, 4, "#8a5a44"); rect(c, 10, 13, 4, 1, "#c28569"); pix(c, 12, 14, "#ffcd75"); }
-    else if (haut) { rect(c, 3, 12, 10, 1, "#7a4841"); rect(c, 2, 13, 4, 4, "#8a5a44"); rect(c, 2, 13, 4, 1, "#c28569"); }
-    else { rect(c, 3, 12, 10, 1, "#7a4841"); rect(c, 10, 13, 4, 4, "#8a5a44"); rect(c, 10, 13, 4, 1, "#c28569"); pix(c, 12, 14, "#ffcd75"); }
-    // Pinceau (manche en bois, poils sombres)
-    if (cote) { rect(c, 0, 15, 4, 1, "#e8c170"); pix(c, 0, 14, "#7a4841"); pix(c, 0, 15, "#7a4841"); }
-    else if (!haut) { rect(c, 1, 14, 1, 5, "#e8c170"); rect(c, 1, 12, 1, 2, "#7a4841"); }
-    // Casquette
-    if (cote) { rect(c, 5, 1, 8, 3, "#3b5dc9"); rect(c, 6, 1, 3, 1, "#41a6f6"); rect(c, 1, 4, 6, 1, "#3b5dc9"); }
-    else if (haut) { rect(c, 4, 1, 8, 3, "#3b5dc9"); rect(c, 5, 1, 3, 1, "#41a6f6"); rect(c, 6, 4, 4, 1, "#333c57"); }
-    else { rect(c, 4, 1, 8, 3, "#3b5dc9"); rect(c, 5, 1, 3, 1, "#41a6f6"); rect(c, 3, 4, 10, 1, "#333c57"); pix(c, 8, 1, "#ffcd75"); }
+    if (haut) { rect(c, 5, 8, 6, 6, "#8a5a44"); rect(c, 5, 8, 6, 2, "#c28569"); pix(c, 8, 10, "#ffcd75"); rect(c, 3, 8, 2, 1, "#7a4841"); rect(c, 11, 8, 2, 1, "#7a4841"); }
+    if (cote) { rect(c, 12, 8, 3, 6, "#8a5a44"); rect(c, 12, 8, 3, 1, "#c28569"); rect(c, 8, 8, 4, 1, "#7a4841"); }
+    if (cote) { rect(c, 6, 1, 7, 3, "#38b764"); rect(c, 7, 1, 2, 1, "#a7f070"); rect(c, 12, 4, 3, 1, "#2d6a3e"); rect(c, 4, 0, 1, 3, "#e8c170"); pix(c, 4, 0, "#7a4841"); }
+    else { rect(c, 4, 1, 8, 3, "#38b764"); rect(c, 5, 1, 3, 1, "#a7f070"); if (haut) rect(c, 6, 4, 4, 1, "#2d6a3e"); rect(c, 12, 0, 1, 3, "#e8c170"); pix(c, 12, 0, "#7a4841"); }
   }
   if (perso === "nautile") {
-    // Vieux Nautile : coquille de nautile en chapeau, lunettes, sourcils blancs, canne
-    const ccx = cote ? 9.5 : 8;
-    ellipse(c, ccx, 2.6, 4.6, 2.6, "#d9c9a3");
-    for (const dx of [-3, -1, 1, 3]) rect(c, Math.round(ccx + dx), 1, 1, 3, "#b86f50");
-    pix(c, Math.round(ccx + (cote ? -3 : 3)), 2, "#5d275d");
-    if (dir === "bas") {
-      rect(c, 2, 8, 5, 5, "#ffcd75"); rect(c, 9, 8, 5, 5, "#ffcd75"); rect(c, 7, 10, 2, 1, "#ffcd75");
-      rect(c, 3, 9, 3, 3, "#f4f4f4"); rect(c, 10, 9, 3, 3, "#f4f4f4");
-      rect(c, 4, 10, 2, 2, "#1a1c2c"); rect(c, 10, 10, 2, 2, "#1a1c2c");
-      rect(c, 2, 7, 4, 1, "#f4f4f4"); rect(c, 10, 7, 4, 1, "#f4f4f4");
-    }
-    if (cote) {
-      rect(c, 1, 8, 5, 5, "#ffcd75"); rect(c, 2, 9, 3, 3, "#f4f4f4"); rect(c, 2, 10, 2, 2, "#1a1c2c");
-      rect(c, 1, 7, 4, 1, "#f4f4f4");
-    }
+    // Vieux Nautile : grande moustache blanche, coquille de nautile portée
+    // sur le dos, canne
+    if (dir === "haut") { ellipse(c, 8, 9, 5, 4.5, "#d9c9a3"); for (const x of [5, 7, 9, 11]) rect(c, x, 6, 1, 7, "#b86f50"); ellipse(c, 8, 9, 1.6, 1.6, "#5d275d"); }
+    if (cote) { ellipse(c, 12, 9, 3.5, 4.5, "#d9c9a3"); for (const y of [6, 8, 10, 12]) rect(c, 10, y, 5, 1, "#b86f50"); pix(c, 12, 9, "#5d275d"); }
+    if (dir === "bas") { rect(c, 2, 7, 4, 1, "#f4f4f4"); rect(c, 10, 7, 4, 1, "#f4f4f4"); rect(c, 4, 12, 8, 2, "#f4f4f4"); pix(c, 3, 13, "#f4f4f4"); pix(c, 12, 13, "#f4f4f4"); rect(c, 6, 14, 4, 2, "#f4f4f4"); }
+    if (cote) { rect(c, 1, 7, 4, 1, "#f4f4f4"); rect(c, 1, 12, 5, 2, "#f4f4f4"); rect(c, 2, 14, 3, 2, "#f4f4f4"); }
     const xc = cote ? 1 : 14;
     rect(c, xc, 13, 1, 9, "#8a5a44"); pix(c, cote ? 2 : 13, 13, "#8a5a44");
+  }
+  if (perso === "gloubert") {
+    // Gloubert Vitfait : haut-de-forme sombre à ruban rouge, monocle doré
+    const x0 = cote ? 5 : 4;
+    rect(c, x0 - 1, 3, 10, 1, "#1a1c2c"); rect(c, x0 + 1, -1, 6, 4, "#333c57");
+    rect(c, x0 + 1, 2, 6, 1, "#b13e53"); pix(c, x0 + 2, 0, "#566c86");
+    if (dir === "bas") { rect(c, 9, 8, 5, 1, "#ffcd75"); rect(c, 9, 12, 5, 1, "#ffcd75"); rect(c, 9, 9, 1, 3, "#ffcd75"); rect(c, 13, 9, 1, 3, "#ffcd75"); pix(c, 13, 13, "#ffcd75"); pix(c, 13, 14, "#ffcd75"); }
+    if (cote) { rect(c, 1, 8, 5, 1, "#ffcd75"); rect(c, 1, 12, 5, 1, "#ffcd75"); rect(c, 1, 9, 1, 3, "#ffcd75"); rect(c, 5, 9, 1, 3, "#ffcd75"); }
   }
 }
 function planchePersonnage(pal, perso) {
@@ -801,6 +1163,43 @@ function spritePlaque() {
   ajouterContour(s, "#1a1c2c");
   return s;
 }
+// Objets de la carrière : 16 × 16 px
+function spritePancarte() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  rect(c, 7, 9, 2, 6, "#8a5a44"); rect(c, 8, 9, 1, 6, "#7a4841");
+  rect(c, 1, 2, 14, 8, "#c28569"); rect(c, 1, 9, 14, 1, "#8a5a44"); rect(c, 1, 2, 14, 1, "#e8c170");
+  for (const y of [4, 6]) for (let x = 3; x <= 12; x++) if (hasard(x, y, 3) > 0.3) pix(c, x, y, "#7a4841");
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
+function pierre(c) {
+  ellipse(c, 8, 10, 7, 5, "#566c86"); ellipse(c, 7.5, 9.5, 6.2, 4.3, "#94b0c2");
+  pix(c, 4, 7, "#f4f4f4"); pix(c, 5, 6, "#f4f4f4");
+}
+function spriteCoquille() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  pierre(c);
+  ellipse(c, 8, 9, 4, 3.6, "#d9c9a3");
+  for (const [x, y] of [[8, 9], [9, 9], [9, 8], [8, 7], [7, 7], [6, 8], [6, 9], [6, 10], [7, 11], [8, 11], [9, 11], [10, 10], [11, 9]]) pix(c, x, y, "#b86f50");
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
+function spriteEmpreinte() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  rect(c, 1, 5, 14, 9, "#566c86"); rect(c, 1, 5, 14, 8, "#94b0c2"); rect(c, 1, 5, 14, 1, "#d9c9a3");
+  const p = "#333c57";
+  rect(c, 7, 9, 3, 3, p); rect(c, 8, 7, 1, 2, p); pix(c, 8, 6, p);
+  pix(c, 6, 8, p); pix(c, 5, 7, p); pix(c, 10, 8, p); pix(c, 11, 7, p);
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
+function spriteDent() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  pierre(c);
+  rect(c, 7, 4, 3, 5, "#f4f4f4"); rect(c, 8, 3, 1, 1, "#f4f4f4"); rect(c, 9, 5, 1, 4, "#d9c9a3");
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
 function spriteArbre() {
   const s = creerCanvas(16, 24), c = s.getContext("2d");
   rect(c, 6, 14, 4, 8, "#8a5a44"); rect(c, 9, 14, 1, 8, "#7a4841");
@@ -822,6 +1221,11 @@ function portrait(source, sx, sy, sw, sh) {
 function construireSprites() {
   SPRITES.heros = planchePersonnage(PALETTES.heros, "heros");
   SPRITES.nautile = planchePersonnage(PALETTES.nautile, "nautile");
+  SPRITES.gloubert = planchePersonnage(PALETTES.gloubert, "gloubert");
+  SPRITES.pancarte = spritePancarte();
+  SPRITES.coquille = spriteCoquille();
+  SPRITES.empreinte = spriteEmpreinte();
+  SPRITES.dent = spriteDent();
   SPRITES.kroa = plancheKroa();
   SPRITES.plaque = spritePlaque();
   SPRITES.arbre = spriteArbre();
@@ -840,8 +1244,13 @@ function construirePortraits() {
   SPRITES.portraits = {
     heros: portrait(SPRITES.heros, 0, 0, 16, 16),
     nautile: portrait(SPRITES.nautile, 0, 0, 16, 16),
+    gloubert: portrait(SPRITES.gloubert, 0, 0, 16, 16),
     kroa: portrait(SPRITES.kroa, 0, 0, 16, 16),
-    plaque: portrait(SPRITES.plaque, 0, 0, 16, 16)
+    plaque: portrait(SPRITES.plaque, 0, 0, 16, 16),
+    pancarte: portrait(SPRITES.pancarte, 0, 0, 16, 16),
+    coquille: portrait(SPRITES.coquille, 0, 0, 16, 16),
+    empreinte: portrait(SPRITES.empreinte, 0, 0, 16, 16),
+    dent: portrait(SPRITES.dent, 0, 0, 16, 16)
   };
 }
 
@@ -866,6 +1275,21 @@ function dessinerHerbe(c, x, y, tx, ty, fleurs) {
   // Ombre au pied de la falaise
   if (tuileA(tx, ty - 1) === "#") { rect(c, x, y, 16, 3, "#2d6a3e"); rect(c, x, y, 16, 1, "#257179"); }
 }
+function dessinerGravier(c, x, y, tx, ty) {
+  rect(c, x, y, 16, 16, "#d9c9a3");
+  for (let i = 0; i < 6; i++) pix(c, x + Math.floor(hasard(tx, ty, i) * 16), y + Math.floor(hasard(tx, ty, i + 6) * 16), "#c28569");
+  for (let i = 0; i < 3; i++) { const a = Math.floor(hasard(tx, ty, i + 20) * 14), b = Math.floor(hasard(tx, ty, i + 30) * 14); rect(c, x + a, y + b, 2, 1, "#94b0c2"); }
+  for (let i = 0; i < 3; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 40) * 16), y + Math.floor(hasard(tx, ty, i + 50) * 16), "#e8c170");
+  // Ombre au pied de la falaise
+  if (tuileA(tx, ty - 1) === "#") { rect(c, x, y, 16, 3, "#c28569"); rect(c, x, y, 16, 1, "#8a5a44"); }
+}
+function dessinerRocher(c, x, y, ombreSol) {
+  ellipse(c, x + 8, y + 13, 7, 2.5, ombreSol);
+  ellipse(c, x + 8, y + 9, 7, 6, "#1a1c2c");
+  ellipse(c, x + 8, y + 9, 6, 5, "#566c86");
+  ellipse(c, x + 7, y + 8, 4.5, 3.6, "#94b0c2");
+  pix(c, x + 5, y + 6, "#f4f4f4"); pix(c, x + 6, y + 5, "#f4f4f4");
+}
 function dessinerTuile(c, tx, ty) {
   const t = CARTE[ty][tx], x = tx * TUILE, y = ty * TUILE;
   const voisin = (dx, dy) => tuileA(tx + dx, ty + dy);
@@ -880,7 +1304,7 @@ function dessinerTuile(c, tx, ty) {
       rect(c, x, y, 16, 16, "#c28569");
       for (let i = 0; i < 6; i++) pix(c, x + Math.floor(hasard(tx, ty, i) * 16), y + Math.floor(hasard(tx, ty, i + 7) * 16), "#8a5a44");
       for (let i = 0; i < 3; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 60) * 16), y + Math.floor(hasard(tx, ty, i + 70) * 16), "#e8c170");
-      const bord = (dx, dy) => { const v = voisin(dx, dy); return v !== "=" && v !== "T" ? true : v === "T"; };
+      const bord = (dx, dy) => { const v = voisin(dx, dy); return v === "." || v === "," || v === "T"; };
       for (let k = 0; k < 16; k++) {
         if (bord(0, -1) && hasard(tx * 16 + k, ty, 1) < 0.6) pix(c, x + k, y, "#38b764");
         if (bord(0, 1) && hasard(tx * 16 + k, ty, 2) < 0.6) pix(c, x + k, y + 15, "#38b764");
@@ -907,13 +1331,14 @@ function dessinerTuile(c, tx, ty) {
       if (voisin(1, 0) !== "~") rect(c, x + 15, y, 1, 16, "#41a6f6");
       tuilesEau.push({ x, y, h: hasard(tx, ty, 99) });
       break;
+    case "g": case "r":
+      // Sol de la carrière (gravier), avec ou sans rocher
+      dessinerGravier(c, x, y, tx, ty);
+      if (t === "r") dessinerRocher(c, x, y, "#8a5a44");
+      break;
     case "o":
       dessinerHerbe(c, x, y, tx, ty, false);
-      ellipse(c, x + 8, y + 13, 7, 2.5, "#2d6a3e");
-      ellipse(c, x + 8, y + 9, 7, 6, "#1a1c2c");
-      ellipse(c, x + 8, y + 9, 6, 5, "#566c86");
-      ellipse(c, x + 7, y + 8, 4.5, 3.6, "#94b0c2");
-      pix(c, x + 5, y + 6, "#f4f4f4"); pix(c, x + 6, y + 5, "#f4f4f4");
+      dessinerRocher(c, x, y, "#2d6a3e");
       break;
     case "m": {
       rect(c, x, y, 16, 16, "#94b0c2");
@@ -967,7 +1392,7 @@ function rendu() {
     case "demarrage": rendreTitre(true); break;
     case "titre": rendreTitre(false); break;
     case "intro": rendreIntro(); break;
-    case "jeu": rendreMonde(); if (etat.dialogue) rendreDialogue(); break;
+    case "jeu": rendreMonde(); if (etat.enigme) rendreEnigme(); if (etat.dialogue) rendreDialogue(); break;
   }
   if (etat.menus.length) rendreMenu();
   rendreToasts();
@@ -1003,11 +1428,30 @@ function rendreMonde() {
   liste.push({ y: h.y, dessin: () => dessinerHeros() });
   liste.sort((a, b) => a.y - b.y);
   for (const o of liste) o.dessin();
+  // Petites étoiles au-dessus des trouvailles pas encore examinées, et « ! »
+  // au-dessus du personnage à aller voir
+  const libreEcran = !etat.dialogue && !etat.menus.length && !etat.enigme;
+  const devant = libreEcran ? cibleDevant() : null;
+  const cible = cibleObjectif();
+  for (const p of etat.pnj) {
+    const x = Math.round(p.x - cx), y = Math.round(p.y - cy);
+    if (p === devant) continue;
+    if (p.trouvaille && !etat.drapeaux["vu_" + p.id]) {
+      const ph = Math.floor((etat.t + p.x) / 15) % 4, coul = ph % 2 ? "#ffcd75" : "#f4f4f4";
+      const sy = y - 22 - (ph === 1 ? 1 : 0), r = ph < 2 ? 3 : 2;
+      rect(g, x - r - 1, sy - 1, 2 * r + 3, 3, "#1a1c2c"); rect(g, x - 1, sy - r - 1, 3, 2 * r + 3, "#1a1c2c");
+      rect(g, x - r, sy, 2 * r + 1, 1, coul); rect(g, x, sy - r, 1, 2 * r + 1, coul);
+    } else if (p.id === cible) {
+      const by = Math.round(y - (CEPHALIDES[p.sprite] ? 36 : 28) + Math.sin(etat.t / 8) * 1.5);
+      rect(g, x - 4, by, 9, 12, "#1a1c2c"); rect(g, x - 3, by + 1, 7, 10, "#ffcd75");
+      rect(g, x, by + 2, 1, 5, "#1a1c2c"); rect(g, x, by + 8, 1, 2, "#1a1c2c");
+    }
+  }
   // Indicateur « A » au-dessus de l'objet qu'on peut examiner
-  if (!etat.dialogue && !etat.menus.length) {
-    const c = cibleDevant();
+  if (libreEcran) {
+    const c = devant;
     if (c) {
-      const haut = c.sprite === "nautile" ? 30 : 22;
+      const haut = CEPHALIDES[c.sprite] ? 30 : 22;
       const by = Math.round(c.y - cy - haut + Math.sin(etat.t / 10) * 1.5), bx = Math.round(c.x - cx);
       const lab = Commandes.tactile ? "A" : "Espace";
       const w = mesurer(lab) + 6;
@@ -1016,11 +1460,18 @@ function rendreMonde() {
       ecrire(g, lab, Math.round(bx - w / 2 + 3), by - 2, "#b13e53");
     }
   }
-  // Petit indicateur de sauvegarde automatique
+  // Objectif en cours, en haut de l'écran
+  if (libreEcran) {
+    const s = remplir(TEXTES.objectif + objectifActuel());
+    const w = mesurer(s) + 10, x = Math.round((LARGEUR - w) / 2);
+    g.globalAlpha = 0.8; rect(g, x, 2, w, 13, "#1a1c2c"); g.globalAlpha = 1;
+    ecrire(g, s, x + 5, 1, "#ffcd75");
+  }
+  // Petit indicateur de sauvegarde automatique (en bas à gauche)
   if (etat.indicSauve > 0) {
     const s = "Sauvegardé";
-    rect(g, LARGEUR - mesurer(s) - 10, 4, mesurer(s) + 6, 12, "#1a1c2c");
-    ecrire(g, s, LARGEUR - mesurer(s) - 7, 2, "#a7f070");
+    rect(g, 4, HAUTEUR - 16, mesurer(s) + 6, 12, "#1a1c2c");
+    ecrire(g, s, 7, HAUTEUR - 18, "#a7f070");
   }
 }
 function ombre(x, y) {
@@ -1035,16 +1486,16 @@ function dessinerHeros() {
 function dessinerPnj(p) {
   const x = Math.round(p.x - camera.x), y = Math.round(p.y - camera.y);
   if (x < -20 || x > LARGEUR + 20 || y < -30 || y > HAUTEUR + 30) return;
-  if (p.sprite === "nautile") {
+  if (CEPHALIDES[p.sprite]) {
     ombre(x, y);
-    g.drawImage(SPRITES.nautile, 0, DIRS.indexOf(p.dir) * 24, 16, 24, x - 8, y - 23, 16, 24);
+    g.drawImage(SPRITES[p.sprite], 0, DIRS.indexOf(p.dir) * 24, 16, 24, x - 8, y - 23, 16, 24);
   } else if (p.sprite === "kroa") {
     ombre(x, y);
     const cligne = (etat.t % 200) < 8 ? 1 : 0;
     const saut = (etat.t % 300) > 280 ? -1 : 0;
     g.drawImage(SPRITES.kroa, cligne * 16, 0, 16, 16, x - 8, y - 15 + saut, 16, 16);
-  } else if (p.sprite === "plaque") {
-    g.drawImage(SPRITES.plaque, x - 8, y - 15);
+  } else if (SPRITES[p.sprite]) {
+    g.drawImage(SPRITES[p.sprite], x - 8, y - 15);
   }
 }
 
@@ -1053,7 +1504,8 @@ function cadre(x, y, w, h, fond = "#1a1c2c", bord = "#f4f4f4") {
 }
 function rendreDialogue() {
   const d = etat.dialogue, b = bulleActuelle();
-  const bx = 4, by = 160, bw = LARGEUR - 8, bh = 52;
+  // Pendant une énigme, la bulle se place en haut pour laisser voir les cartes
+  const bx = 4, by = etat.enigme ? 17 : 160, bw = LARGEUR - 8, bh = 52;
   cadre(bx, by, bw, bh);
   // Portrait
   const por = SPRITES.portraits[b.qui];
@@ -1094,6 +1546,57 @@ function rendreDialogue() {
     const tx = bx + bw - 12, ty = by + bh - 9;
     rect(g, tx, ty, 7, 1, "#ffcd75"); rect(g, tx + 1, ty + 1, 5, 1, "#ffcd75"); rect(g, tx + 2, ty + 2, 3, 1, "#ffcd75"); pix(g, tx + 3, ty + 3, "#ffcd75");
   }
+}
+
+/* ---------- Écran de l'énigme ---------- */
+function rendreEnigme() {
+  const e = etat.enigme, def = e.def, n = def.etapes.length;
+  g.globalAlpha = 0.6; rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c"); g.globalAlpha = 1;
+  cadre(4, 4, LARGEUR - 8, HAUTEUR - 8);
+  ecrireCentre(g, typographier(def.titre), LARGEUR / 2, 6, "#ffcd75");
+  if (def.provisoire) {
+    const lab = TEXTES.provisoire + " · " + def.ref, w = mesurer(lab) + 8;
+    rect(g, LARGEUR - 12 - w, HAUTEUR - 22, w, 12, "#ef7d57"); ecrire(g, lab, LARGEUR - 8 - w, HAUTEUR - 24, "#1a1c2c");
+  }
+  // Consigne (toujours visible)
+  ecrireCentre(g, typographier(Commandes.tactile ? def.consigne : def.consigneClavier), LARGEUR / 2, 21, "#94b0c2");
+  // Frise : les cases 1 à 4 se remplissent dans l'ordre
+  const fw = 80, fe = 12, fx0 = Math.round((LARGEUR - (n * fw + (n - 1) * fe)) / 2), fy = 40;
+  for (let i = 0; i < n; i++) {
+    const x = fx0 + i * (fw + fe), ok = i < e.places, suivante = i === e.places && !e.fin;
+    rect(g, x, fy, fw, 26, suivante ? "#ffcd75" : "#f4f4f4");
+    rect(g, x + 1, fy + 1, fw - 2, 24, ok ? "#257179" : "#333c57");
+    rect(g, x + 2, fy + 2, 13, 22, ok ? "#38b764" : "#566c86");
+    ecrire(g, String(i + 1), x + 6, fy + 5, "#f4f4f4");
+    if (ok) ecrireCentre(g, typographier(def.etapes[i].court), x + 15 + (fw - 15) / 2, fy + 5, "#f4f4f4");
+    else ecrireCentre(g, "?", x + 15 + (fw - 15) / 2, fy + 5, suivante ? "#ffcd75" : "#94b0c2");
+    if (i < n - 1) { const ax = x + fw + 3, ay = fy + 10; rect(g, ax, ay + 2, 4, 2, "#f4f4f4"); rect(g, ax + 4, ay, 1, 6, "#f4f4f4"); rect(g, ax + 5, ay + 1, 1, 4, "#f4f4f4"); pix(g, ax + 6, ay + 2, "#f4f4f4"); pix(g, ax + 6, ay + 3, "#f4f4f4"); }
+  }
+  // Cartes à choisir
+  e.rects = [];
+  let y = 76;
+  def.ordreAffiche.forEach((num, rang) => {
+    const et = def.etapes[num], libreC = num >= e.places;
+    const lignes = couperLignes(typographier(et.texte), 336), h = lignes.length * INTERLIGNE + 6;
+    const dx = (rang === e.secousse && e.tSecousse > 0) ? Math.round(Math.sin(e.tSecousse * 1.3) * 3) : 0;
+    const x = 12 + dx, w = LARGEUR - 24, sel = libreC && rang === e.sel && !e.fin;
+    if (libreC) {
+      rect(g, x, y, w, h, sel ? "#ffcd75" : "#94b0c2");
+      rect(g, x + 1, y + 1, w - 2, h - 2, sel ? "#5d275d" : "#333c57");
+      lignes.forEach((l, i) => ecrire(g, l, x + 8, y + 1 + i * INTERLIGNE, sel ? "#ffcd75" : "#f4f4f4"));
+    } else {
+      rect(g, x, y, w, h, "#333c57");
+      lignes.forEach((l, i) => ecrire(g, l, x + 8, y + 1 + i * INTERLIGNE, "#566c86"));
+      const lab = "n° " + (num + 1);
+      ecrire(g, lab, x + w - mesurer(lab) - 8, y + 1, "#38b764");
+    }
+    e.rects.push({ x1: 12, y1: y - 1, x2: LARGEUR - 12, y2: y + h + 1, rang });
+    y += h + 4;
+  });
+  // Aide et bouton « Indice »
+  const aide = typographier(Commandes.tactile ? TEXTES.enigmeAideTactile : TEXTES.enigmeAideClavier);
+  ecrire(g, aide, 12, HAUTEUR - 24, "#94b0c2");
+  e.rectIndice = null;
 }
 
 function fondStrates(decal) {
@@ -1145,7 +1648,9 @@ function rendreMenu() {
   const m = etat.menus[etat.menus.length - 1];
   const items = m.items.filter(it => !it.cache || !it.cache());
   const textes = items.map(it => typographier(typeof it.txt === "function" ? it.txt() : it.txt));
-  const aide = Commandes.tactile ? "Touchez une ligne · B : retour" : "Flèches · Entrée : choisir · Échap : retour";
+  const aide = m.annulable === false
+    ? (Commandes.tactile ? "Touche une réponse" : "Flèches · Entrée : choisir")
+    : (Commandes.tactile ? "Touchez une ligne · B : retour" : "Flèches · Entrée : choisir · Échap : retour");
   let w = Math.max(mesurer(m.titre || ""), mesurer(aide), ...textes.map(t => mesurer(t))) + 34;
   w = Math.min(LARGEUR - 8, Math.max(200, w));
   const note = m.note ? couperLignes(typographier(m.note), LARGEUR - 40) : [];
@@ -1174,7 +1679,7 @@ function rendreMenu() {
   m.visibles = items;
 }
 function rendreToasts() {
-  let y = 22;
+  let y = (etat.enigme && etat.dialogue) ? 76 : 22;   // sous la bulle si elle est en haut
   for (const t of etat.toasts) {
     const s = typographier(t.texte), w = mesurer(s) + 12;
     g.globalAlpha = Math.min(1, t.duree / 20);
@@ -1348,7 +1853,7 @@ function donneesPartie() {
   const h = etat.heros;
   return {
     format: "evo16", version: FORMAT_SAUVEGARDE, jeu: VERSION,
-    prenom: etat.prenom, carte: "m0",
+    prenom: etat.prenom, carte: CARTE_ID,
     x: Math.round(h.x), y: Math.round(h.y), dir: h.dir,
     drapeaux: Object.assign({}, etat.drapeaux),
     date: new Date().toISOString()
@@ -1402,7 +1907,8 @@ function validerPartie(o) {
   o = migrerPartie(o);
   if (!prenomValide(o.prenom)) return { ok: false, erreur: "Cette sauvegarde est abîmée (prénom illisible)." };
   const d = { prenom: o.prenom.trim(), x: null, y: null, dir: DIRS.includes(o.dir) ? o.dir : "bas", drapeaux: {} };
-  if (Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < CARTE_L && o.y < CARTE_H) { d.x = o.x; d.y = o.y; }
+  // La position n'est reprise que si la sauvegarde vient de la même carte
+  if (o.carte === CARTE_ID && Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < CARTE_L && o.y < CARTE_H) { d.x = o.x; d.y = o.y; }
   if (o.drapeaux && typeof o.drapeaux === "object") for (const k in o.drapeaux) if (o.drapeaux[k] === true) d.drapeaux[k] = true;
   return { ok: true, donnees: d };
 }
@@ -1411,7 +1917,7 @@ function appliquerPartie(d) {
   initialiserCarte(); placerHerosDepart();
   if (d.x !== null && libre(d.x, d.y)) { etat.heros.x = d.x; etat.heros.y = d.y; }
   etat.heros.dir = d.dir;
-  etat.dialogue = null; etat.menus = [];
+  etat.dialogue = null; etat.menus = []; etat.enigme = null; etat.debat = null;
   etat.ecran = "jeu";
   majCommandesVisibles();
 }
@@ -1557,12 +2063,12 @@ function quitterDemarrage() {
 }
 function nouvellePartie() {
   effacerPartie();
-  etat.prenom = ""; etat.drapeaux = {}; etat.menus = []; etat.dialogue = null;
+  etat.prenom = ""; etat.drapeaux = {}; etat.menus = []; etat.dialogue = null; etat.enigme = null; etat.debat = null;
   etat.ecran = "intro";
   majCommandesVisibles();
 }
 function commencerJeu(prenom) {
-  etat.prenom = prenom; etat.drapeaux = {};
+  etat.prenom = prenom; etat.drapeaux = {}; etat.enigme = null; etat.debat = null; etat.dialogue = null;
   initialiserCarte(); placerHerosDepart();
   etat.ecran = "jeu";
   majCommandesVisibles();
@@ -1607,6 +2113,7 @@ function menuTitre(p) {
 function menuPrincipal() {
   return { titre: "Menu", items: [
     { txt: "Reprendre", action: () => fermerMenus() },
+    { txt: () => TEXTES.enigmeQuitter, cache: () => !etat.enigme, action: quitterEnigme },
     { txt: "Sauvegarde…", action: () => ouvrirMenu(menuSauvegarde()) },
     { txt: () => "Musique : " + (R.musique ? "oui" : "non"), action: () => { R.musique = !R.musique; reglageChange(); } },
     { txt: () => "Bruitages : " + (R.effets ? "oui" : "non"), action: () => { R.effets = !R.effets; reglageChange(); } },
@@ -1645,7 +2152,7 @@ function menuQuitter() {
 }
 function quitterPartie(sauver) {
   const ok = sauver ? sauverPartie(true) : false;
-  fermerMenus(); etat.dialogue = null;
+  fermerMenus(); etat.dialogue = null; etat.enigme = null; etat.debat = null;
   etat.ecran = "demarrage";
   Son.arreterMusique();
   majCommandesVisibles();
