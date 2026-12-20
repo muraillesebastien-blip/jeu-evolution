@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1c2c">
+<title>Évolution du vivant – prototype M0 (v0.2)</title>
+<meta name="claude:search" content="Prototype technique d’un jeu d’aventure pédagogique en pixel art, en vue de dessus, jouable sur smartphone à l’horizontale. On déplace un jeune paléontologue céphalide avec une croix tactile ou le clavier, on parle à des personnages et on teste le texte, le son et la sauvegarde.">
+<style>
+/* =========================================================
+   STYLE DE LA PAGE (écran, commandes tactiles, fenêtres)
+   ========================================================= */
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #1a1c2c; overflow: hidden;
+  touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body { position: fixed; inset: 0; color: #f4f4f4;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#ecran { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+#mesure { position: fixed; visibility: hidden; pointer-events: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* Commandes tactiles */
+.cmd { position: absolute; z-index: 5; touch-action: none; }
+.cache { display: none !important; }
+#croix { width: var(--croix, 140px); height: var(--croix, 140px);
+  left: calc(env(safe-area-inset-left) + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
+#croix div { position: absolute; width: 33.4%; height: 33.4%; box-sizing: border-box;
+  background: rgba(51, 60, 87, 0.6); border: 2px solid rgba(244, 244, 244, 0.55); }
+#croix .h { left: 33.3%; top: 0; border-bottom: none; border-radius: 6px 6px 0 0; }
+#croix .b { left: 33.3%; bottom: 0; border-top: none; border-radius: 0 0 6px 6px; }
+#croix .g { left: 0; top: 33.3%; border-right: none; border-radius: 6px 0 0 6px; }
+#croix .d { right: 0; top: 33.3%; border-left: none; border-radius: 0 6px 6px 0; }
+#croix .c { left: 33.3%; top: 33.3%; border: none; }
+#croix div.actif { background: rgba(255, 205, 117, 0.75); }
+#croix div::after { content: ""; position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  border: 7px solid transparent; transform: translate(-50%, -50%); }
+#croix .h::after { border-bottom-color: #f4f4f4; margin-top: -4px; }
+#croix .b::after { border-top-color: #f4f4f4; margin-top: 4px; }
+#croix .g::after { border-right-color: #f4f4f4; margin-left: -4px; }
+#croix .d::after { border-left-color: #f4f4f4; margin-left: 4px; }
+#croix .c::after { display: none; }
+
+.rond { width: var(--btn, 64px); height: var(--btn, 64px); border-radius: 50%;
+  border: 3px solid rgba(244, 244, 244, 0.7); box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 800; font-size: calc(var(--btn, 64px) * 0.38); line-height: 1; color: #f4f4f4; }
+.rond small { font-size: 11px; font-weight: 600; margin-top: 2px; opacity: 0.9; }
+#btnA { background: rgba(177, 62, 83, 0.75);
+  right: calc(env(safe-area-inset-right) + 12px); bottom: calc(env(safe-area-inset-bottom) + var(--btn, 64px) * 0.85 + 12px); }
+#btnB { background: rgba(59, 93, 201, 0.75);
+  right: calc(env(safe-area-inset-right) + var(--btn, 64px) * 1.1 + 12px); bottom: calc(env(safe-area-inset-bottom) + 12px); }
+.rond.actif { filter: brightness(1.5); transform: scale(0.94); }
+
+.petit { min-width: 44px; height: 44px; border-radius: 8px; box-sizing: border-box;
+  background: rgba(51, 60, 87, 0.75); border: 2px solid rgba(244, 244, 244, 0.6);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 10px; font-size: 14px; font-weight: 700; color: #f4f4f4; }
+.petit svg { width: 22px; height: 22px; }
+.petit.actif { background: rgba(255, 205, 117, 0.75); }
+#btnMenu { left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 10px); }
+#btnSon { right: calc(env(safe-area-inset-right) + 10px); top: calc(env(safe-area-inset-top) + 10px); padding: 0; width: 44px; }
+#btnPlein { right: calc(env(safe-area-inset-right) + 62px); top: calc(env(safe-area-inset-top) + 10px); padding: 0; width: 44px; }
+
+/* Écran « tournez le téléphone » */
+#tourner { position: fixed; inset: 0; z-index: 50; background: #1a1c2c;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 24px; box-sizing: border-box; font-size: 20px; line-height: 1.4; }
+#tourner svg { width: 120px; height: 120px; margin-bottom: 18px; }
+#tourner p { margin: 0 0 8px; max-width: 320px; }
+#tourner .doux { color: #94b0c2; font-size: 16px; }
+
+/* Fenêtres (prénom, sauvegarde) */
+#modale { position: fixed; inset: 0; z-index: 40; background: rgba(26, 28, 44, 0.88);
+  display: flex; align-items: center; justify-content: center; padding: 10px; box-sizing: border-box; }
+#modale .boite { background: #333c57; border: 3px solid #f4f4f4; box-shadow: 0 0 0 3px #1a1c2c;
+  border-radius: 4px; padding: 14px 18px; width: 100%; max-width: 560px; max-height: 94%;
+  overflow-y: auto; box-sizing: border-box; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#modale h2 { margin: 0 0 8px; font-size: 18px; color: #ffcd75; }
+#modale p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+#modale input, #modale textarea { width: 100%; box-sizing: border-box; font-size: 16px;
+  padding: 8px; border: 2px solid #94b0c2; border-radius: 4px; background: #f4f4f4; color: #1a1c2c;
+  -webkit-user-select: text; user-select: text; margin-bottom: 10px; font-family: inherit; }
+#modale textarea { height: 76px; resize: none; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; word-break: break-all; }
+#modale .boutons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+#modale button { font-size: 16px; font-weight: 700; padding: 10px 16px; min-height: 44px; border-radius: 4px;
+  border: 2px solid #1a1c2c; background: #ffcd75; color: #1a1c2c; touch-action: manipulation; }
+#modale button.secondaire { background: #94b0c2; }
+#modale .message { min-height: 1em; color: #ffcd75; font-weight: 700; }
+#modale .message.erreur { color: #ef7d57; }
+</style>
+</head>
+<body>
+<canvas id="ecran" width="384" height="216"></canvas>
+<div id="mesure"></div>
+
+<!-- Commandes tactiles -->
+<div id="croix" class="cmd cache"><div class="h"></div><div class="b"></div><div class="g"></div><div class="d"></div><div class="c"></div></div>
+<div id="btnA" class="cmd rond cache">A<small>Agir</small></div>
+<div id="btnB" class="cmd rond cache">B<small>Retour</small></div>
+<div id="btnMenu" class="cmd petit cache" aria-label="Menu">
+  <svg viewBox="0 0 24 24" fill="#f4f4f4"><rect x="3" y="5" width="18" height="3"/><rect x="3" y="11" width="18" height="3"/><rect x="3" y="17" width="18" height="3"/></svg>Menu</div>
+<div id="btnSon" class="cmd petit cache" aria-label="Couper ou remettre le son">
+  <svg id="iconeSon" viewBox="0 0 24 24" fill="#f4f4f4"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="ondes" d="M15 8.5c1.5 1 1.5 6 0 7M17.5 6c3 2.5 3 9.5 0 12" stroke="#f4f4f4" stroke-width="2" fill="none"/><path id="barre" d="M15 9l6 6M21 9l-6 6" stroke="#ef7d57" stroke-width="2.5" fill="none" style="display:none"/></svg></div>
+<div id="btnPlein" class="cmd petit cache" aria-label="Plein écran">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f4" stroke-width="2.5"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div>
+
+<!-- Écran « tournez le téléphone » -->
+<div id="tourner" class="cache">
+  <svg viewBox="0 0 120 120"><rect x="38" y="14" width="44" height="80" rx="6" fill="none" stroke="#f4f4f4" stroke-width="5"/>
+  <path d="M20 96 q40 26 80 -6" fill="none" stroke="#ffcd75" stroke-width="5"/><path d="M92 82 l10 8 l-12 5z" fill="#ffcd75"/></svg>
+  <p>Tournez votre téléphone à l’horizontale pour jouer.</p>
+  <p class="doux">Si l’écran ne tourne pas, vérifiez que la rotation automatique est activée.</p>
+</div>
+
+<!-- Fenêtre (prénom, sauvegarde) -->
+<div id="modale" class="cache"><div class="boite">
+  <h2 id="modTitre"></h2>
+  <p id="modTexte"></p>
+  <input id="modChamp" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">
+  <textarea id="modZone" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <p id="modMessage" class="message"></p>
+  <div id="modBoutons" class="boutons"></div>
+</div></div>
+<input id="fichierImport" type="file" accept=".json,application/json,text/plain" class="cache">
+
+<script>
+'use strict';
+/* =====================================================================
+   DONNÉES
+   ---------------------------------------------------------------------
+   Tous les textes du jeu sont rassemblés ici. Vous pouvez les corriger
+   sans toucher au reste du programme.
+   - Gardez les guillemets droits " " autour de chaque texte.
+   - Une bulle = une seule idée, 3 lignes au maximum à l'écran.
+     Si une bulle est trop longue, le jeu la coupe en plusieurs pages et
+     signale le problème dans la console du navigateur.
+   - {prenom} est remplacé par le prénom choisi par le joueur.
+   - ref: "N01" = identifiant de la notion dans 02_Referentiel_UAA16.md.
+   - provisoire: true = la notion n'est pas encore validée (✅) : le jeu
+     affiche l'étiquette « provisoire » à côté de la bulle.
+   - simple: "..." = version du bouton « Plus simple ».
+   ===================================================================== */
+
+const VERSION = "0.2";
+
+// Personnages qui parlent (nom affiché au-dessus de la bulle)
+const PERSONNAGES = {
+  heros:   { nom: "{prenom}" },
+  nautile: { nom: "Vieux Nautile" },
+  kroa:    { nom: "Krôa" },
+  plaque:  { nom: "Plaque gravée" }
+};
+
+// Dialogues. Prototype M0 : texte neutre de test, sauf deux bulles de la
+// fiche N01, marquées provisoires (fiche encore 🔎, non validée).
+const DIALOGUES = {
+  nautile_accueil: [
+    { qui: "nautile", texte: "Ah, te voilà, {prenom} ! Je suis Vieux Nautile, ton mentor." },
+    { qui: "nautile", texte: "Ce petit terrain sert à tester le jeu : les commandes, le texte, le son et la sauvegarde." },
+    { qui: "nautile", texte: "Test des accents : à â ä ç é è ê ë î ï ô ö ù û ü ÿ œ « » ’ …" },
+    { qui: "nautile", texte: "Majuscules : À Â Ç É È Ê Ë Î Ï Ô Ù Û Ü Œ. Chiffres : 0 1 2 3 4 5 6 7 8 9." },
+    { qui: "nautile", texte: "Krôa t'attend près de l'étang. Il va te montrer le bouton « Plus simple »." }
+  ],
+  nautile_retour: [
+    { qui: "nautile", texte: "Essaie aussi le Menu : sauvegarde, code de secours, son et vitesse du texte." }
+  ],
+  kroa_fiche: [
+    { qui: "kroa", texte: "Croâ ! Moi, c'est Krôa. Dans le vrai jeu, c'est moi qui te donnerai les indices." },
+    { qui: "kroa", texte: "Certaines bulles existent en deux versions. Touche « Plus simple » ou le bouton B pour changer." },
+    { qui: "kroa", ref: "N01", provisoire: true,
+      texte: "Un fossile est un reste (os, coquille, dent) ou une trace (empreinte, terrier) d'un être vivant, conservé dans une roche.",
+      simple: "Un fossile, c'est ce qui reste d'un être vivant très ancien, transformé en pierre." },
+    { qui: "kroa", ref: "N01", provisoire: true,
+      texte: "La fossilisation est rare. L'organisme doit être recouvert rapidement par des sédiments.",
+      simple: "Il faut qu'il soit vite couvert de boue ou de sable." },
+    { qui: "kroa", texte: "Ces deux bulles viennent de la fiche N01, encore en attente de validation. Croâ !" }
+  ],
+  plaque_test: [
+    { qui: "plaque", texte: "Une plaque gravée, très résistante. Dans le vrai jeu, elle portera un message laissé par les humains." },
+    { qui: "plaque", texte: "Pour l'instant, c'est un test : ouvre le Menu, puis Sauvegarde, et essaie le code de secours." }
+  ]
+};
+
+// Textes de l'interface
+const TEXTES = {
+  titre: "Évolution du vivant",
+  sousTitre: "UAA 16 · prototype technique M0 · v" + VERSION,
+  toucher: "Touchez l'écran pour commencer",
+  toucherClavier: "Appuyez sur Espace ou cliquez pour commencer",
+  continuer: "Touchez pour continuer",
+  intro: [
+    "Ce jeu se passe dans un futur très lointain, des dizaines de millions d'années après la disparition des humains.",
+    "Le monde, les Céphalides et les autres habitants sont imaginaires. La science, elle, sera exacte.",
+    "Ceci est un prototype technique : on y teste les commandes, le texte, le son et la sauvegarde."
+  ],
+  aideTactile: "Croix : se déplacer · A : parler · Menu : réglages",
+  aideClavier: "Flèches ou ZQSD : se déplacer · Espace : parler · Échap : menu",
+  carnetBientot: "Le carnet de fouilles arrivera dans un prochain chapitre.",
+  quitte: "Partie quittée. Tu peux fermer cet onglet.",
+  quitteSansSauver: "Partie quittée sans sauvegarder. Tu peux fermer cet onglet.",
+  quitterQuestion: "Quitter la partie ?",
+  quitterNote: "La sauvegarde automatique garde déjà ta partie jusqu'au dernier « Sauvegardé ».",
+  sauvegarde: "Partie sauvegardée",
+  plusSimple: "Plus simple",
+  texteNormal: "Texte normal",
+  provisoire: "provisoire"
+};
+
+// Carte du terrain de test (40 × 24 tuiles de 16 px).
+//  .  herbe        ,  herbe fleurie   =  chemin     ~  eau      s  sable
+//  T  arbre        #  falaise (couches de roche)    o  rocher   m  muret
+const CARTE = [
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTT##########################TTTTTTTTTT",
+  "TT..##########################..,...TTTT",
+  "TT..##########################......TTTT",
+  "T...##########################.......TTT",
+  "T.,.......................,..........TTT",
+  "T..........==...................,.....TT",
+  "T..o.......==........mmmmmmm..........TT",
+  "T..........==........m.....m.....T....TT",
+  "TT.....,...=========.m..,..m..........TT",
+  "TT.........==......=.m.....m....T.....TT",
+  "T..........==......=.mmm=mmm..........TT",
+  "T...T......==......=....=.............TT",
+  "T..........==......======......ssss...TT",
+  "T.,........==.................s~~~~s..TT",
+  "TT.........==......,.........s~~~~~~s.TT",
+  "TT...T.....==................s~~~~~~s.TT",
+  "T..........==.......o........s~~~~~~s.TT",
+  "T.....,....==.................s~~~~s..TT",
+  "T..........==..................ssss...TT",
+  "TT...T.....==.......,.....T...........TT",
+  "TT.........==.............,......T...TTT",
+  "TTT........==.......................TTTT",
+  "TTTTTTTTTTT==TTTTTTTTTTTTTTTTTTTTTTTTTTT"
+];
+
+// Position de départ du héros (en tuiles)
+const DEPART = { tx: 11, ty: 15, dir: "haut" };
+
+// Personnages et objets placés sur la carte (positions en tuiles)
+const OBJETS_CARTE = [
+  { id: "nautile", sprite: "nautile", tx: 17, ty: 5, dir: "bas", dialogue: "nautile_accueil", dialogueEnsuite: "nautile_retour" },
+  { id: "kroa",    sprite: "kroa",    tx: 31, ty: 13, dialogue: "kroa_fiche" },
+  { id: "plaque",  sprite: "plaque",  tx: 24, ty: 8,  dialogue: "plaque_test" }
+];
+
+// Emplacements pour les images fournies par l'enseignant·e (PNG en base64).
+// Laisser "" pour garder le dessin fait par le code.
+//  heros, nautile : planche de 48 × 96 px (3 images de marche × 4 directions :
+//                   bas, haut, gauche, droite ; chaque image 16 × 24 px)
+//  kroa           : planche de 32 × 16 px (2 images de 16 × 16 px)
+//  plaque         : 16 × 16 px        arbre : 16 × 24 px
+// Exemple : heros: "data:image/png;base64,iVBORw0KGgo..."
+const IMAGES_FOURNIES = {
+  heros: "",
+  nautile: "",
+  kroa: "",
+  plaque: "",
+  arbre: ""
+};
+
+/* =====================================================================
+   MOTEUR (constantes, état du jeu, carte, collisions)
+   ===================================================================== */
+const LARGEUR = 384, HAUTEUR = 216, TUILE = 16;
+const COLS = CARTE[0].length, LIGNES = CARTE.length;
+const CARTE_L = COLS * TUILE, CARTE_H = LIGNES * TUILE;
+const SOLIDES = { "T": 1, "#": 1, "~": 1, "o": 1, "m": 1 };
+const DIRS = ["bas", "haut", "gauche", "droite"];
+const VITESSE_MARCHE = 1.25;               // pixels par image (60 images/s)
+const VITESSES_TEXTE = [
+  { nom: "lente", cps: 0.4 }, { nom: "normale", cps: 0.8 },
+  { nom: "rapide", cps: 2 }, { nom: "instantanée", cps: 999 }
+];
+
+// Réglages (sauvegardés à part, ils restent même après « Nouvelle partie »)
+const REGLAGES_DEFAUT = { musique: true, effets: true, coupe: false, vitesse: 1, simple: false, fps: false };
+let R = Object.assign({}, REGLAGES_DEFAUT);
+
+const etat = {
+  ecran: "demarrage",   // demarrage | titre | intro | jeu
+  t: 0,                 // compteur d'images
+  prenom: "",
+  drapeaux: {},
+  heros: { x: 0, y: 0, dir: "bas", anim: 0, bouge: false },
+  pnj: [],
+  dialogue: null,
+  menus: [],
+  modale: false,
+  toasts: [],
+  indicSauve: 0,
+  derniereSauvePos: "",
+  avertiStockage: false,
+  fps: 0
+};
+
+function tuileA(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= LIGNES) return "T";
+  return CARTE[ty][tx];
+}
+function estSolide(px, py) {
+  return !!SOLIDES[tuileA(Math.floor(px / TUILE), Math.floor(py / TUILE))];
+}
+// Boîte de collision des pieds du héros, autour du point (x, y)
+function boiteHeros(x, y) { return { x1: x - 5, y1: y - 5, x2: x + 5, y2: y + 1 }; }
+function boitePnj(p) { return { x1: p.x - 7, y1: p.y - 7, x2: p.x + 7, y2: p.y + 1 }; }
+function chevauche(a, b) { return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1; }
+function libre(x, y) {
+  const b = boiteHeros(x, y);
+  if (estSolide(b.x1, b.y1) || estSolide(b.x2 - 0.01, b.y1) || estSolide(b.x1, b.y2 - 0.01) || estSolide(b.x2 - 0.01, b.y2 - 0.01)) return false;
+  for (const p of etat.pnj) if (chevauche(b, boitePnj(p))) return false;
+  return true;
+}
+
+function initialiserCarte() {
+  etat.pnj = OBJETS_CARTE.map(o => ({
+    id: o.id, sprite: o.sprite, dialogue: o.dialogue, dialogueEnsuite: o.dialogueEnsuite,
+    x: o.tx * TUILE + 8, y: o.ty * TUILE + 13, dir: o.dir || "bas", dirBase: o.dir || "bas"
+  }));
+}
+function placerHerosDepart() {
+  const h = etat.heros;
+  h.x = DEPART.tx * TUILE + 8; h.y = DEPART.ty * TUILE + 12; h.dir = DEPART.dir; h.anim = 0; h.bouge = false;
+}
+
+// Objet situé juste devant le héros (pour parler / examiner)
+function cibleDevant() {
+  const h = etat.heros;
+  const v = { bas: [0, 1], haut: [0, -1], gauche: [-1, 0], droite: [1, 0] }[h.dir];
+  const px = h.x + v[0] * 12, py = h.y - 2 + v[1] * 12;
+  let meilleur = null, dMin = 1e9;
+  for (const p of etat.pnj) {
+    const b = boitePnj(p);
+    const dx = Math.max(b.x1 - px, 0, px - b.x2), dy = Math.max(b.y1 - 3 - py, 0, py - b.y2);
+    const d = dx + dy;
+    if (d <= 5 && d < dMin) { dMin = d; meilleur = p; }
+  }
+  return meilleur;
+}
+
+// Une étape de jeu (60 fois par seconde)
+function maj() {
+  etat.t++;
+  const listeAppuis = fileAppuis.splice(0), appuis = new Set(listeAppuis); appuis.liste = listeAppuis;
+  const taps = fileTaps.splice(0);
+  etat.toasts = etat.toasts.filter(t => --t.duree > 0);
+  if (etat.indicSauve > 0) etat.indicSauve--;
+  if (etat.modale || etat.pause) return;
+
+  if (etat.ecran === "demarrage") {
+    if (appuis.size || taps.length) quitterDemarrage();
+    return;
+  }
+  if (etat.menus.length) { majMenu(appuis, taps); return; }
+  if (etat.ecran === "intro") {
+    if (appuis.has("A") || taps.length) { Son.effet("ok"); demanderPrenom(); }
+    return;
+  }
+  if (etat.ecran !== "jeu") return;
+  if (etat.dialogue) { majDialogue(appuis, taps); return; }
+
+  if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
+  if (appuis.has("A")) {
+    const c = cibleDevant();
+    if (c) { parlerA(c); return; }
+  }
+  if (appuis.has("B")) toast(TEXTES.carnetBientot);
+
+  // Déplacement
+  const h = etat.heros, d = directionEntree();
+  let dx = d.dx, dy = d.dy;
+  if (dx || dy) {
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const nx = h.x + dx * VITESSE_MARCHE, ny = h.y + dy * VITESSE_MARCHE;
+    if (libre(nx, h.y)) h.x = nx;
+    if (libre(h.x, ny)) h.y = ny;
+    if (Math.abs(d.dx) > Math.abs(d.dy)) h.dir = d.dx < 0 ? "gauche" : "droite";
+    else if (d.dy) h.dir = d.dy < 0 ? "haut" : "bas";
+    h.bouge = true; h.anim++;
+  } else { h.bouge = false; h.anim = 0; }
+
+  // Sauvegarde automatique discrète toutes les 10 secondes si le héros a bougé
+  if (etat.t % 600 === 0) {
+    const pos = Math.round(h.x) + "," + Math.round(h.y);
+    if (pos !== etat.derniereSauvePos) sauverPartie(true);
+  }
+}
+
+function parlerA(p) {
+  if (p.sprite === "nautile") {
+    const h = etat.heros;
+    p.dir = { bas: "haut", haut: "bas", gauche: "droite", droite: "gauche" }[h.dir];
+  }
+  const id = (p.dialogueEnsuite && etat.drapeaux["vu_" + p.id]) ? p.dialogueEnsuite : p.dialogue;
+  ouvrirDialogue(id, () => {
+    etat.drapeaux["vu_" + p.id] = true;
+    p.dir = p.dirBase;
+    if (sauverPartie(true)) etat.indicSauve = 90;
+  });
+}
+
+/* ---------- Dialogues ---------- */
+// Typographie française : espaces insécables devant : ; ! ? » et après «,
+// apostrophe courbe.
+function typographier(s) {
+  return s.replace(/'/g, "’").replace(/« /g, "«\u00a0").replace(/ ([»:;!?])/g, "\u00a0$1");
+}
+function remplir(s) { return typographier(s.replace(/\{prenom\}/g, etat.prenom || "…")); }
+
+function ouvrirDialogue(id, fin) {
+  const bulles = DIALOGUES[id];
+  if (!bulles) { console.warn("Dialogue introuvable : " + id); return; }
+  etat.dialogue = { bulles, i: 0, page: 0, car: 0, fin, pages: null };
+  preparerBulle();
+  Son.effet("menu");
+}
+function bulleActuelle() { const d = etat.dialogue; return d.bulles[d.i]; }
+function preparerBulle() {
+  const d = etat.dialogue, b = bulleActuelle();
+  const txt = remplir((R.simple && b.simple) ? b.simple : b.texte);
+  const lignes = couperLignes(txt, ZONE_TEXTE_L);
+  d.pages = [];
+  for (let i = 0; i < lignes.length; i += 3) d.pages.push(lignes.slice(i, i + 3));
+  d.page = 0; d.car = 0;
+}
+function nbCarPage() { const d = etat.dialogue; return d.pages[d.page].join("").length; }
+function majDialogue(appuis, taps) {
+  const d = etat.dialogue, b = bulleActuelle();
+  // Bouton « Plus simple » (toucher l'onglet ou bouton B)
+  let basculer = appuis.has("B") && b.simple;
+  let avancer = appuis.has("A");
+  for (const t of taps) {
+    if (b.simple && d.rectSimple && dans(t, d.rectSimple)) basculer = true;
+    else avancer = true;
+  }
+  if (basculer) {
+    R.simple = !R.simple; sauverReglages(); preparerBulle();
+    d.car = nbCarPage(); Son.effet("ok"); return;
+  }
+  const total = nbCarPage();
+  if (d.car < total) {
+    const avant = Math.floor(d.car);
+    d.car = Math.min(total, d.car + VITESSES_TEXTE[R.vitesse].cps);
+    if (Math.floor(d.car) !== avant && Math.floor(d.car) % 3 === 0) Son.effet("blip");
+    if (avancer) d.car = total;     // toucher = afficher tout le texte d'un coup
+    return;
+  }
+  if (avancer) {
+    if (d.page < d.pages.length - 1) { d.page++; d.car = 0; }
+    else if (d.i < d.bulles.length - 1) { d.i++; preparerBulle(); }
+    else { const fin = d.fin; etat.dialogue = null; Son.effet("retour"); if (fin) fin(); return; }
+    Son.effet("blip");
+  }
+}
+
+// Vérification au chargement : signale dans la console les bulles trop longues
+function verifierTextes() {
+  for (const id in DIALOGUES) DIALOGUES[id].forEach((b, i) => {
+    for (const cle of ["texte", "simple"]) {
+      if (!b[cle]) continue;
+      const n = couperLignes(typographier(b[cle].replace(/\{prenom\}/g, "Wwwwwwwwwwww")), ZONE_TEXTE_L).length;
+      if (n > 3) console.warn(`Bulle trop longue (${n} lignes) : ${id}, bulle ${i + 1}, ${cle}`);
+    }
+    if (!PERSONNAGES[b.qui]) console.warn(`Personnage inconnu « ${b.qui} » dans ${id}`);
+  });
+}
+
+/* =====================================================================
+   RENDU (police pixel, sprites dessinés par le code, carte, écrans)
+   ===================================================================== */
+const ecranAff = document.getElementById("ecran");
+const ctxAff = ecranAff.getContext("2d");
+const tampon = creerCanvas(LARGEUR, HAUTEUR);   // image en résolution interne
+const g = tampon.getContext("2d");
+
+function creerCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function rect(c, x, y, w, h, coul) { c.fillStyle = coul; c.fillRect(x, y, w, h); }
+function pix(c, x, y, coul) { c.fillStyle = coul; c.fillRect(x, y, 1, 1); }
+function ellipse(c, cx, cy, rx, ry, coul) {
+  c.fillStyle = coul;
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++)
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+      const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+      if (dx * dx + dy * dy <= 1) c.fillRect(x, y, 1, 1);
+    }
+}
+// Hasard reproductible (même résultat à chaque chargement)
+function hasard(x, y, n) {
+  let v = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(n, 1442695041);
+  v = Math.imul(v ^ (v >>> 13), 1274126177);
+  return ((v ^ (v >>> 16)) >>> 0) / 4294967296;
+}
+// Contour sombre autour d'un sprite (pixels transparents voisins d'un pixel plein)
+function ajouterContour(cv, coul) {
+  const c = cv.getContext("2d"), w = cv.width, h = cv.height;
+  const img = c.getImageData(0, 0, w, h), d = img.data;
+  const plein = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  const aPeindre = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
+    if (!plein(x, y) && (plein(x - 1, y) || plein(x + 1, y) || plein(x, y - 1) || plein(x, y + 1))) aPeindre.push([x, y]);
+  c.fillStyle = coul;
+  for (const [x, y] of aPeindre) c.fillRect(x, y, 1, 1);
+}
+
+/* ---------- Police pixel (tous les caractères du français) ----------
+   Chaque caractère : lignes de pixels séparées par « | », de haut en bas,
+   à partir du haut des majuscules (# = pixel allumé). Hauteur des
+   majuscules : 8 px. Les lettres accentuées sont composées automatiquement. */
+const POLICE_GLYPHES = {
+  " ": "...",
+  "A": ".###.|#...#|#...#|#...#|#####|#...#|#...#|#...#",
+  "B": "####.|#...#|#...#|####.|#...#|#...#|#...#|####.",
+  "C": ".###.|#...#|#....|#....|#....|#....|#...#|.###.",
+  "D": "####.|#...#|#...#|#...#|#...#|#...#|#...#|####.",
+  "E": "#####|#....|#....|####.|#....|#....|#....|#####",
+  "F": "#####|#....|#....|####.|#....|#....|#....|#....",
+  "G": ".###.|#...#|#....|#....|#.###|#...#|#...#|.###.",
+  "H": "#...#|#...#|#...#|#####|#...#|#...#|#...#|#...#",
+  "I": "###|.#.|.#.|.#.|.#.|.#.|.#.|###",
+  "J": "..###|...#.|...#.|...#.|...#.|#..#.|#..#.|.##..",
+  "K": "#...#|#..#.|#.#..|##...|##...|#.#..|#..#.|#...#",
+  "L": "#....|#....|#....|#....|#....|#....|#....|#####",
+  "M": "#.....#|##...##|#.#.#.#|#..#..#|#.....#|#.....#|#.....#|#.....#",
+  "N": "#...#|##..#|##..#|#.#.#|#.#.#|#..##|#..##|#...#",
+  "O": ".###.|#...#|#...#|#...#|#...#|#...#|#...#|.###.",
+  "P": "####.|#...#|#...#|#...#|####.|#....|#....|#....",
+  "Q": ".###.|#...#|#...#|#...#|#...#|#.#.#|#..#.|.##.#",
+  "R": "####.|#...#|#...#|#...#|####.|#.#..|#..#.|#...#",
+  "S": ".###.|#...#|#....|.###.|....#|....#|#...#|.###.",
+  "T": "#####|..#..|..#..|..#..|..#..|..#..|..#..|..#..",
+  "U": "#...#|#...#|#...#|#...#|#...#|#...#|#...#|.###.",
+  "V": "#...#|#...#|#...#|#...#|#...#|.#.#.|.#.#.|..#..",
+  "W": "#.....#|#.....#|#.....#|#..#..#|#..#..#|#.#.#.#|##...##|#.....#",
+  "X": "#...#|#...#|.#.#.|..#..|..#..|.#.#.|#...#|#...#",
+  "Y": "#...#|#...#|.#.#.|..#..|..#..|..#..|..#..|..#..",
+  "Z": "#####|....#|...#.|..#..|.#...|#....|#....|#####",
+  "Œ": ".#####|#..#..|#..#..|#..###|#..#..|#..#..|#..#..|.#####",
+  "a": ".....|.....|.###.|....#|.####|#...#|#...#|.####",
+  "b": "#....|#....|####.|#...#|#...#|#...#|#...#|####.",
+  "c": "....|....|.###|#...|#...|#...|#...|.###",
+  "d": "....#|....#|.####|#...#|#...#|#...#|#...#|.####",
+  "e": ".....|.....|.###.|#...#|#####|#....|#...#|.###.",
+  "f": "..##|.#..|####|.#..|.#..|.#..|.#..|.#..",
+  "g": ".....|.....|.####|#...#|#...#|#...#|#...#|.####|....#|.###.",
+  "h": "#....|#....|####.|#...#|#...#|#...#|#...#|#...#",
+  "i": "#|.|#|#|#|#|#|#",
+  "ı": ".|.|#|#|#|#|#|#",
+  "j": ".#|..|.#|.#|.#|.#|.#|.#|.#|#.",
+  "k": "#...|#...|#..#|#.#.|##..|##..|#.#.|#..#",
+  "l": "#.|#.|#.|#.|#.|#.|#.|.#",
+  "m": ".......|.......|######.|#..#..#|#..#..#|#..#..#|#..#..#|#..#..#",
+  "n": ".....|.....|####.|#...#|#...#|#...#|#...#|#...#",
+  "o": ".....|.....|.###.|#...#|#...#|#...#|#...#|.###.",
+  "p": ".....|.....|####.|#...#|#...#|#...#|#...#|####.|#....|#....",
+  "q": ".....|.....|.####|#...#|#...#|#...#|#...#|.####|....#|....#",
+  "r": "....|....|#.##|##..|#...|#...|#...|#...",
+  "s": ".....|.....|.####|#....|.###.|....#|....#|####.",
+  "t": ".#..|.#..|####|.#..|.#..|.#..|.#..|..##",
+  "u": ".....|.....|#...#|#...#|#...#|#...#|#...#|.####",
+  "v": ".....|.....|#...#|#...#|#...#|.#.#.|.#.#.|..#..",
+  "w": ".......|.......|#.....#|#.....#|#..#..#|#..#..#|#.#.#.#|.#...#.",
+  "x": ".....|.....|#...#|.#.#.|..#..|..#..|.#.#.|#...#",
+  "y": ".....|.....|#...#|#...#|#...#|#...#|#...#|.####|....#|.###.",
+  "z": ".....|.....|#####|...#.|..#..|.#...|#....|#####",
+  "œ": ".......|.......|.##.##.|#..#..#|#..####|#..#...|#..#..#|.##.##.",
+  "0": ".###.|#...#|#..##|#.#.#|#.#.#|##..#|#...#|.###.",
+  "1": "..#..|.##..|#.#..|..#..|..#..|..#..|..#..|#####",
+  "2": ".###.|#...#|....#|...#.|..#..|.#...|#....|#####",
+  "3": ".###.|#...#|....#|..##.|....#|....#|#...#|.###.",
+  "4": "...#.|..##.|.#.#.|#..#.|#####|...#.|...#.|...#.",
+  "5": "#####|#....|#....|####.|....#|....#|#...#|.###.",
+  "6": ".###.|#....|#....|####.|#...#|#...#|#...#|.###.",
+  "7": "#####|....#|...#.|...#.|..#..|..#..|..#..|..#..",
+  "8": ".###.|#...#|#...#|.###.|#...#|#...#|#...#|.###.",
+  "9": ".###.|#...#|#...#|#...#|.####|....#|....#|.###.",
+  ".": ".|.|.|.|.|.|.|#",
+  ",": "..|..|..|..|..|..|..|.#|#.",
+  "!": "#|#|#|#|#|#|.|#",
+  "?": ".###.|#...#|....#|...#.|..#..|..#..|.....|..#..",
+  ":": ".|.|.|#|.|.|.|#",
+  ";": "..|..|..|.#|..|..|..|.#|#.",
+  "'": "#|#|.",
+  "’": ".#|.#|#.",
+  "\"": "#.#|#.#",
+  "-": "...|...|...|...|###",
+  "–": ".....|.....|.....|.....|#####",
+  "—": ".......|.......|.......|.......|#######",
+  "(": "..#|.#.|#..|#..|#..|#..|.#.|..#",
+  ")": "#..|.#.|..#|..#|..#|..#|.#.|#..",
+  "[": "##|#.|#.|#.|#.|#.|#.|##",
+  "]": "##|.#|.#|.#|.#|.#|.#|##",
+  "«": "......|......|..#..#|.#..#.|#..#..|.#..#.|..#..#|......",
+  "»": "......|......|#..#..|.#..#.|..#..#|.#..#.|#..#..|......",
+  "…": ".....|.....|.....|.....|.....|.....|.....|#.#.#",
+  "/": "....#|....#|...#.|..#..|..#..|.#...|#....|#....",
+  "+": ".....|.....|..#..|..#..|#####|..#..|..#..|.....",
+  "=": "....|....|....|####|....|####",
+  "%": "##..#|##..#|...#.|..#..|..#..|.#...|#..##|#..##",
+  "*": "...|#.#|.#.|#.#",
+  "·": ".|.|.|.|#",
+  "°": ".#.|#.#|.#."
+};
+const ACCENTS = { aigu: ["..#", ".#."], grave: ["#..", ".#."], circ: [".#.", "#.#"], trema: ["...", "#.#"], cedille: [".#.", "##."] };
+const POLICE_COMPOSES = {
+  "é": ["e", "aigu"], "è": ["e", "grave"], "ê": ["e", "circ"], "ë": ["e", "trema"],
+  "à": ["a", "grave"], "â": ["a", "circ"], "ä": ["a", "trema"],
+  "î": ["ı", "circ"], "ï": ["ı", "trema"], "ô": ["o", "circ"], "ö": ["o", "trema"],
+  "ù": ["u", "grave"], "û": ["u", "circ"], "ü": ["u", "trema"], "ÿ": ["y", "trema"], "ç": ["c", "cedille"],
+  "É": ["E", "aigu"], "È": ["E", "grave"], "Ê": ["E", "circ"], "Ë": ["E", "trema"],
+  "À": ["A", "grave"], "Â": ["A", "circ"], "Ä": ["A", "trema"],
+  "Î": ["I", "circ"], "Ï": ["I", "trema"], "Ô": ["O", "circ"], "Ö": ["O", "trema"],
+  "Ù": ["U", "grave"], "Û": ["U", "circ"], "Ü": ["U", "trema"], "Ÿ": ["Y", "trema"], "Ç": ["C", "cedille"]
+};
+const HAUT_GLYPHE = 13, INTERLIGNE = 14;
+const Police = { glyphes: {}, atlas: null, teintes: {} };
+
+function construirePolice() {
+  const G = Police.glyphes;
+  const lire = def => {
+    const lignes = def.split("|"), w = lignes[0].length, px = [];
+    lignes.forEach((l, i) => { for (let x = 0; x < l.length; x++) if (l[x] === "#") px.push([x, i + 3]); });
+    return { w, px };
+  };
+  for (const ch in POLICE_GLYPHES) G[ch] = lire(POLICE_GLYPHES[ch]);
+  for (const ch in POLICE_COMPOSES) {
+    const [base, acc] = POLICE_COMPOSES[ch], b = G[base], a = ACCENTS[acc], aw = a[0].length;
+    const w = Math.max(b.w, aw), ob = Math.floor((w - b.w) / 2), oa = Math.floor((w - aw) / 2);
+    const majuscule = /[A-Z]/.test(base);
+    const y0 = acc === "cedille" ? 11 : (majuscule ? 0 : 2);
+    const px = b.px.map(([x, y]) => [x + ob, y]);
+    a.forEach((l, i) => { for (let x = 0; x < l.length; x++) if (l[x] === "#") px.push([x + oa, y0 + i]); });
+    G[ch] = { w, px };
+  }
+  G["\u00a0"] = G[" "];
+  // Atlas : tous les caractères côte à côte, en blanc
+  let total = 0; for (const ch in G) { G[ch].sx = total; total += G[ch].w + 1; }
+  const at = creerCanvas(total, HAUT_GLYPHE), c = at.getContext("2d");
+  c.fillStyle = "#ffffff";
+  for (const ch in G) for (const [x, y] of G[ch].px) c.fillRect(G[ch].sx + x, y, 1, 1);
+  Police.atlas = at;
+}
+function atlasTeinte(coul) {
+  if (!Police.teintes[coul]) {
+    const c = creerCanvas(Police.atlas.width, HAUT_GLYPHE), x = c.getContext("2d");
+    x.drawImage(Police.atlas, 0, 0);
+    x.globalCompositeOperation = "source-in"; x.fillStyle = coul; x.fillRect(0, 0, c.width, c.height);
+    Police.teintes[coul] = c;
+  }
+  return Police.teintes[coul];
+}
+function glyphe(ch) { return Police.glyphes[ch] || Police.glyphes["?"]; }
+function caractereConnu(ch) { return !!Police.glyphes[ch]; }
+function mesurer(s, e = 1) { let w = 0; for (const ch of s) w += (glyphe(ch).w + 1) * e; return Math.max(0, w - e); }
+// Écrit un texte ; (x, y) = coin haut gauche de la ligne. Renvoie la largeur.
+function ecrire(c, s, x, y, coul = "#f4f4f4", e = 1, ombre = null) {
+  if (ombre) ecrire(c, s, x + e, y + e, ombre, e);
+  const at = atlasTeinte(coul); let cx = x;
+  for (const ch of s) {
+    const gl = glyphe(ch);
+    c.drawImage(at, gl.sx, 0, gl.w, HAUT_GLYPHE, cx, y, gl.w * e, HAUT_GLYPHE * e);
+    cx += (gl.w + 1) * e;
+  }
+  return cx - x;
+}
+function ecrireCentre(c, s, cx, y, coul, e = 1, ombre = null) { ecrire(c, s, Math.round(cx - mesurer(s, e) / 2), y, coul, e, ombre); }
+// Coupe un texte en lignes d'au plus « largeur » pixels
+function couperLignes(s, largeur) {
+  const lignes = [];
+  for (const para of s.split("\n")) {
+    let ligne = "";
+    for (const mot of para.split(" ")) {
+      const essai = ligne ? ligne + " " + mot : mot;
+      if (mesurer(essai) <= largeur || !ligne) ligne = essai;
+      else { lignes.push(ligne); ligne = mot; }
+    }
+    lignes.push(ligne);
+  }
+  return lignes;
+}
+
+/* ---------- Sprites dessinés par le code ---------- */
+const SPRITES = {};
+const PALETTES = {
+  heros:   { base: "#b13e53", ombre: "#5d275d", clair: "#ef7d57" },
+  nautile: { base: "#c9a3d9", ombre: "#5d275d", clair: "#f4f4f4" },
+  gloubert:{ base: "#ef7d57", ombre: "#b13e53", clair: "#ffcd75" }
+};
+
+// Céphalide (descendant imaginaire des poulpes) : 16 × 24 px
+function dessinerCephalide(c, pal, dir, f, perso) {
+  const lever = [0, 0, 0, 0];
+  if (f === 1) { lever[0] = 1; lever[2] = 1; }
+  if (f === 2) { lever[1] = 1; lever[3] = 1; }
+  const cote = dir === "gauche";
+  // Tentacules
+  const xs = cote ? [3, 6, 10] : [2, 5, 9, 12];
+  xs.forEach((x, i) => {
+    const fin = 21 - lever[i];
+    rect(c, x, 14, 2, fin - 14, pal.base);
+    pix(c, x + 1, 15, pal.ombre); rect(c, x + 1, 17, 1, fin - 17, pal.ombre);
+    const dehors = cote ? -1 : (i < 2 ? -1 : 1);
+    pix(c, dehors < 0 ? x - 1 : x + 2, fin, pal.base);
+    pix(c, dehors < 0 ? x : x + 1, fin, pal.base);
+  });
+  // Manteau (la « tête » du poulpe)
+  const cx = cote ? 9 : 8;
+  ellipse(c, cx, 8, 6, 6.5, pal.ombre);
+  ellipse(c, cx - 0.7, 7.4, 5.3, 5.8, pal.base);
+  pix(c, cx - 4, 4, pal.clair); pix(c, cx - 3, 3, pal.clair); pix(c, cx - 4, 5, pal.clair); pix(c, cx - 2, 3, pal.clair);
+  // Yeux
+  if (dir === "bas") {
+    rect(c, 3, 9, 3, 3, "#f4f4f4"); rect(c, 10, 9, 3, 3, "#f4f4f4");
+    rect(c, 4, 10, 2, 2, "#1a1c2c"); rect(c, 10, 10, 2, 2, "#1a1c2c");
+  } else if (cote) {
+    rect(c, 2, 9, 3, 3, "#f4f4f4"); rect(c, 2, 10, 2, 2, "#1a1c2c");
+  }
+  if (perso === "heros") {
+    // Chapeau d'exploration et foulard
+    if (cote) { rect(c, 6, 0, 6, 3, "#e8c170"); rect(c, 6, 2, 6, 1, "#8a5a44"); rect(c, 3, 3, 11, 1, "#c28569"); }
+    else { rect(c, 5, 0, 6, 3, "#e8c170"); rect(c, 5, 2, 6, 1, "#8a5a44"); rect(c, 2, 3, 12, 1, "#c28569"); }
+    if (cote) { rect(c, 4, 13, 9, 2, "#ffcd75"); rect(c, 12, 14, 2, 3, "#ffcd75"); }
+    else if (dir === "haut") { rect(c, 3, 13, 10, 2, "#ffcd75"); rect(c, 9, 14, 2, 3, "#e8c170"); }
+    else rect(c, 3, 13, 10, 2, "#ffcd75");
+  }
+  if (perso === "nautile") {
+    // Sourcils blancs et canne
+    if (dir === "bas") { rect(c, 3, 8, 3, 1, "#f4f4f4"); rect(c, 10, 8, 3, 1, "#f4f4f4"); }
+    if (cote) rect(c, 2, 8, 3, 1, "#f4f4f4");
+    const xc = cote ? 1 : 14;
+    rect(c, xc, 11, 1, 11, "#8a5a44"); pix(c, cote ? 2 : 13, 11, "#8a5a44");
+  }
+}
+function planchePersonnage(pal, perso) {
+  const pl = creerCanvas(48, 96), c = pl.getContext("2d");
+  for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) {
+    const s = creerCanvas(16, 24), sc = s.getContext("2d");
+    const dir = DIRS[d];
+    dessinerCephalide(sc, pal, dir === "droite" ? "gauche" : dir, f, perso);
+    ajouterContour(s, "#1a1c2c");
+    if (dir === "droite") { c.save(); c.translate(f * 16 + 16, d * 24); c.scale(-1, 1); c.drawImage(s, 0, 0); c.restore(); }
+    else c.drawImage(s, f * 16, d * 24);
+  }
+  return pl;
+}
+// Krôa, lointain descendant des corvidés (traits définitifs à choisir) : 2 images 16 × 16
+function plancheKroa() {
+  const pl = creerCanvas(32, 16), c = pl.getContext("2d");
+  for (let f = 0; f < 2; f++) {
+    const s = creerCanvas(16, 16), k = s.getContext("2d");
+    ellipse(k, 8, 10, 5, 4.5, "#333c57");
+    ellipse(k, 3.8, 10, 1.6, 3, "#257179"); ellipse(k, 12.2, 10, 1.6, 3, "#257179");
+    pix(k, 3, 9, "#41a6f6"); pix(k, 12, 9, "#41a6f6");
+    ellipse(k, 8, 11.5, 2.5, 2.2, "#566c86");
+    ellipse(k, 8, 5, 3.6, 3.4, "#333c57");
+    pix(k, 7, 1, "#41a6f6"); pix(k, 8, 1, "#73eff7"); pix(k, 8, 0, "#41a6f6");
+    pix(k, 6, 3, "#41a6f6");
+    if (f === 0) { pix(k, 6, 5, "#f4f4f4"); pix(k, 10, 5, "#f4f4f4"); }
+    else { pix(k, 6, 5, "#1a1c2c"); pix(k, 10, 5, "#1a1c2c"); }
+    rect(k, 7, 6, 3, 1, "#ffcd75"); pix(k, 8, 7, "#e8c170");
+    pix(k, 6, 14, "#566c86"); pix(k, 10, 14, "#566c86");
+    ajouterContour(s, "#1a1c2c");
+    c.drawImage(s, f * 16, 0);
+  }
+  return pl;
+}
+function spritePlaque() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  rect(c, 3, 2, 10, 11, "#d9c9a3"); pix(c, 3, 2, "rgba(0,0,0,0)");
+  c.clearRect(3, 2, 1, 1); c.clearRect(12, 2, 1, 1);
+  rect(c, 12, 3, 1, 10, "#b86f50");
+  for (const y of [4, 6, 8, 10]) for (let x = 5; x <= 10; x++) if (hasard(x, y, 7) > 0.3) pix(c, x, y, "#8a5a44");
+  rect(c, 2, 13, 12, 2, "#566c86"); rect(c, 2, 13, 12, 1, "#94b0c2");
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
+function spriteArbre() {
+  const s = creerCanvas(16, 24), c = s.getContext("2d");
+  rect(c, 6, 14, 4, 8, "#8a5a44"); rect(c, 9, 14, 1, 8, "#7a4841");
+  pix(c, 5, 21, "#8a5a44"); pix(c, 10, 21, "#7a4841");
+  ellipse(c, 8, 8, 7.5, 7.5, "#257179");
+  ellipse(c, 7.4, 7.3, 6.8, 6.6, "#2d6a3e");
+  ellipse(c, 6.6, 6.4, 5.2, 4.8, "#38b764");
+  for (const [x, y] of [[4, 4], [5, 3], [6, 3], [4, 5], [9, 5], [10, 6], [6, 8], [3, 7]]) pix(c, x, y, "#a7f070");
+  for (const [x, y] of [[11, 10], [8, 12], [5, 11], [12, 7]]) pix(c, x, y, "#257179");
+  ajouterContour(s, "#1a1c2c");
+  return s;
+}
+function portrait(source, sx, sy, sw, sh) {
+  const p = creerCanvas(32, 32), c = p.getContext("2d");
+  c.imageSmoothingEnabled = false;
+  c.drawImage(source, sx, sy, sw, sh, (32 - sw * 2) / 2, (32 - sh * 2) / 2 + (sh < 16 ? 0 : 0), sw * 2, sh * 2);
+  return p;
+}
+function construireSprites() {
+  SPRITES.heros = planchePersonnage(PALETTES.heros, "heros");
+  SPRITES.nautile = planchePersonnage(PALETTES.nautile, "nautile");
+  SPRITES.kroa = plancheKroa();
+  SPRITES.plaque = spritePlaque();
+  SPRITES.arbre = spriteArbre();
+  construirePortraits();
+  // Images fournies par l'enseignant·e : elles remplacent le dessin du code
+  for (const cle in IMAGES_FOURNIES) {
+    const src = IMAGES_FOURNIES[cle];
+    if (!src) continue;
+    const img = new Image();
+    img.onload = () => { SPRITES[cle] = img; construirePortraits(); preparerDecor(); };
+    img.onerror = () => console.warn("Image fournie illisible : " + cle);
+    img.src = src;
+  }
+}
+function construirePortraits() {
+  SPRITES.portraits = {
+    heros: portrait(SPRITES.heros, 0, 0, 16, 16),
+    nautile: portrait(SPRITES.nautile, 0, 0, 16, 16),
+    kroa: portrait(SPRITES.kroa, 0, 0, 16, 16),
+    plaque: portrait(SPRITES.plaque, 0, 0, 16, 16)
+  };
+}
+
+/* ---------- Décor : la carte est dessinée une seule fois ---------- */
+let decor = null;
+const tuilesEau = [];
+const arbres = [];
+
+function dessinerHerbe(c, x, y, tx, ty, fleurs) {
+  rect(c, x, y, 16, 16, "#38b764");
+  for (let i = 0; i < 5; i++) {
+    const a = Math.floor(hasard(tx, ty, i) * 14) + 1, b = Math.floor(hasard(tx, ty, i + 9) * 13) + 2;
+    pix(c, x + a, y + b, "#2d6a3e"); pix(c, x + a + 1, y + b - 1, "#2d6a3e"); pix(c, x + a + 2, y + b, "#2d6a3e");
+  }
+  for (let i = 0; i < 3; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 20) * 16), y + Math.floor(hasard(tx, ty, i + 30) * 16), "#a7f070");
+  if (fleurs) for (let i = 0; i < 3; i++) {
+    const a = Math.floor(hasard(tx, ty, i + 40) * 12) + 2, b = Math.floor(hasard(tx, ty, i + 50) * 12) + 2;
+    const pet = ["#f4f4f4", "#ffcd75", "#c9a3d9"][i];
+    pix(c, x + a - 1, y + b, pet); pix(c, x + a + 1, y + b, pet); pix(c, x + a, y + b - 1, pet); pix(c, x + a, y + b + 1, pet);
+    pix(c, x + a, y + b, "#ef7d57");
+  }
+  // Ombre au pied de la falaise
+  if (tuileA(tx, ty - 1) === "#") { rect(c, x, y, 16, 3, "#2d6a3e"); rect(c, x, y, 16, 1, "#257179"); }
+}
+function dessinerTuile(c, tx, ty) {
+  const t = CARTE[ty][tx], x = tx * TUILE, y = ty * TUILE;
+  const voisin = (dx, dy) => tuileA(tx + dx, ty + dy);
+  switch (t) {
+    case ".": case ",": dessinerHerbe(c, x, y, tx, ty, t === ","); break;
+    case "T":
+      dessinerHerbe(c, x, y, tx, ty, false);
+      ellipse(c, x + 8, y + 13, 7, 3, "#2d6a3e");
+      arbres.push({ x, y });
+      break;
+    case "=": {
+      rect(c, x, y, 16, 16, "#c28569");
+      for (let i = 0; i < 6; i++) pix(c, x + Math.floor(hasard(tx, ty, i) * 16), y + Math.floor(hasard(tx, ty, i + 7) * 16), "#8a5a44");
+      for (let i = 0; i < 3; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 60) * 16), y + Math.floor(hasard(tx, ty, i + 70) * 16), "#e8c170");
+      const bord = (dx, dy) => { const v = voisin(dx, dy); return v !== "=" && v !== "T" ? true : v === "T"; };
+      for (let k = 0; k < 16; k++) {
+        if (bord(0, -1) && hasard(tx * 16 + k, ty, 1) < 0.6) pix(c, x + k, y, "#38b764");
+        if (bord(0, 1) && hasard(tx * 16 + k, ty, 2) < 0.6) pix(c, x + k, y + 15, "#38b764");
+        if (bord(-1, 0) && hasard(tx, ty * 16 + k, 3) < 0.6) pix(c, x, y + k, "#38b764");
+        if (bord(1, 0) && hasard(tx, ty * 16 + k, 4) < 0.6) pix(c, x + 15, y + k, "#38b764");
+      }
+      if (ty === LIGNES - 1) { /* sortie de carte */ }
+      break;
+    }
+    case "s":
+      rect(c, x, y, 16, 16, "#e8c170");
+      for (let i = 0; i < 8; i++) pix(c, x + Math.floor(hasard(tx, ty, i) * 16), y + Math.floor(hasard(tx, ty, i + 8) * 16), "#c28569");
+      for (let i = 0; i < 2; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 30) * 16), y + Math.floor(hasard(tx, ty, i + 40) * 16), "#f4f4f4");
+      break;
+    case "~":
+      rect(c, x, y, 16, 16, "#3b5dc9");
+      for (let i = 0; i < 3; i++) {
+        const a = Math.floor(hasard(tx, ty, i) * 12), b = Math.floor(hasard(tx, ty, i + 5) * 14) + 1;
+        rect(c, x + a, y + b, 3, 1, "#41a6f6");
+      }
+      if (voisin(0, -1) !== "~") { rect(c, x, y, 16, 1, "#73eff7"); rect(c, x, y + 1, 16, 1, "#41a6f6"); }
+      if (voisin(0, 1) !== "~") rect(c, x, y + 15, 16, 1, "#41a6f6");
+      if (voisin(-1, 0) !== "~") rect(c, x, y, 1, 16, "#73eff7");
+      if (voisin(1, 0) !== "~") rect(c, x + 15, y, 1, 16, "#41a6f6");
+      tuilesEau.push({ x, y, h: hasard(tx, ty, 99) });
+      break;
+    case "o":
+      dessinerHerbe(c, x, y, tx, ty, false);
+      ellipse(c, x + 8, y + 13, 7, 2.5, "#2d6a3e");
+      ellipse(c, x + 8, y + 9, 7, 6, "#1a1c2c");
+      ellipse(c, x + 8, y + 9, 6, 5, "#566c86");
+      ellipse(c, x + 7, y + 8, 4.5, 3.6, "#94b0c2");
+      pix(c, x + 5, y + 6, "#f4f4f4"); pix(c, x + 6, y + 5, "#f4f4f4");
+      break;
+    case "m": {
+      rect(c, x, y, 16, 16, "#94b0c2");
+      rect(c, x, y, 16, 3, "#d9c9a3"); rect(c, x, y + 3, 16, 1, "#566c86");
+      rect(c, x, y + 9, 16, 1, "#566c86"); rect(c, x, y + 14, 16, 2, "#333c57");
+      const dec = (tx % 2) * 4;
+      for (const xx of [dec + 2, dec + 10]) rect(c, x + (xx % 16), y + 4, 1, 5, "#566c86");
+      for (const xx of [dec + 6, dec + 14]) rect(c, x + (xx % 16), y + 10, 1, 4, "#566c86");
+      if (voisin(-1, 0) !== "m") rect(c, x, y, 1, 16, "#1a1c2c");
+      if (voisin(1, 0) !== "m") rect(c, x + 15, y, 1, 16, "#1a1c2c");
+      if (voisin(0, -1) !== "m") rect(c, x, y, 16, 1, "#1a1c2c");
+      break;
+    }
+    case "#": {
+      // Couches de roche : chaque rangée de tuiles a sa couleur (de la plus
+      // récente en haut à la plus ancienne en bas). Simple décor.
+      const couches = [
+        ["#d9c9a3", "#e8c170"], ["#b86f50", "#c28569"], ["#94b0c2", "#566c86"], ["#7a4841", "#8a5a44"]
+      ];
+      const n = Math.min(3, Math.max(0, ty - 1)), [c1, c2] = couches[n];
+      rect(c, x, y, 16, 16, c1);
+      rect(c, x, y + 5, 16, 1, c2); rect(c, x, y + 11, 16, 2, c2);
+      for (let i = 0; i < 2; i++) {
+        const a = Math.floor(hasard(tx, ty, i) * 16), b = Math.floor(hasard(tx, ty, i + 3) * 10) + 2;
+        rect(c, x + a, y + b, 1, 3, "#333c57");
+      }
+      for (let i = 0; i < 4; i++) pix(c, x + Math.floor(hasard(tx, ty, i + 10) * 16), y + Math.floor(hasard(tx, ty, i + 20) * 16), c2);
+      if (voisin(0, -1) !== "#") { rect(c, x, y, 16, 3, "#38b764"); rect(c, x, y + 3, 16, 1, "#2d6a3e"); }
+      if (voisin(0, 1) !== "#") { rect(c, x, y + 13, 16, 2, "#333c57"); rect(c, x, y + 15, 16, 1, "#1a1c2c"); }
+      if (voisin(-1, 0) !== "#") rect(c, x, y, 1, 16, "#1a1c2c");
+      if (voisin(1, 0) !== "#") rect(c, x + 15, y, 1, 16, "#1a1c2c");
+      break;
+    }
+    default: dessinerHerbe(c, x, y, tx, ty, false);
+  }
+}
+function preparerDecor() {
+  decor = creerCanvas(CARTE_L, CARTE_H);
+  const c = decor.getContext("2d");
+  tuilesEau.length = 0; arbres.length = 0;
+  for (let ty = 0; ty < LIGNES; ty++) for (let tx = 0; tx < COLS; tx++) dessinerTuile(c, tx, ty);
+}
+
+/* ---------- Dessin de chaque image ---------- */
+const camera = { x: 0, y: 0 };
+const ZONE_TEXTE_L = 326;
+
+function rendu() {
+  g.imageSmoothingEnabled = false;
+  switch (etat.ecran) {
+    case "demarrage": rendreTitre(true); break;
+    case "titre": rendreTitre(false); break;
+    case "intro": rendreIntro(); break;
+    case "jeu": rendreMonde(); if (etat.dialogue) rendreDialogue(); break;
+  }
+  if (etat.menus.length) rendreMenu();
+  rendreToasts();
+  majCommandesVisibles();
+  if (R.fps) { rect(g, LARGEUR - 52, HAUTEUR - 16, 50, 14, "#1a1c2c"); ecrire(g, etat.fps + " img/s", LARGEUR - 50, HAUTEUR - 17, "#a7f070"); }
+  // Agrandissement net (facteur entier, sans lissage)
+  ctxAff.imageSmoothingEnabled = false;
+  ctxAff.drawImage(tampon, 0, 0, ecranAff.width, ecranAff.height);
+}
+
+function rendreMonde() {
+  const h = etat.heros;
+  camera.x = Math.round(Math.max(0, Math.min(CARTE_L - LARGEUR, h.x - LARGEUR / 2)));
+  camera.y = Math.round(Math.max(0, Math.min(CARTE_H - HAUTEUR, h.y - 10 - HAUTEUR / 2)));
+  const cx = camera.x, cy = camera.y;
+  g.drawImage(decor, cx, cy, LARGEUR, HAUTEUR, 0, 0, LARGEUR, HAUTEUR);
+  // Reflets sur l'eau (animation douce)
+  for (const e of tuilesEau) {
+    if (e.x + 16 < cx || e.x > cx + LARGEUR || e.y + 16 < cy || e.y > cy + HAUTEUR) continue;
+    const phase = Math.floor(etat.t / 24 + e.h * 16) % 8;
+    if (phase < 3) {
+      const a = Math.floor(e.h * 9) + 2, b = Math.floor(e.h * 97) % 10 + 3;
+      rect(g, e.x - cx + a + phase, e.y - cy + b, 3, 1, "#73eff7");
+    }
+  }
+  // Objets triés par profondeur (le plus haut sur l'écran est dessiné d'abord)
+  const liste = [];
+  for (const a of arbres) {
+    if (a.x + 16 < cx || a.x > cx + LARGEUR || a.y + 16 < cy || a.y - 8 > cy + HAUTEUR) continue;
+    liste.push({ y: a.y + 16, dessin: () => g.drawImage(SPRITES.arbre, a.x - cx, a.y - 8 - cy) });
+  }
+  for (const p of etat.pnj) liste.push({ y: p.y, dessin: () => dessinerPnj(p) });
+  liste.push({ y: h.y, dessin: () => dessinerHeros() });
+  liste.sort((a, b) => a.y - b.y);
+  for (const o of liste) o.dessin();
+  // Indicateur « A » au-dessus de l'objet qu'on peut examiner
+  if (!etat.dialogue && !etat.menus.length) {
+    const c = cibleDevant();
+    if (c) {
+      const haut = c.sprite === "nautile" ? 30 : 22;
+      const by = Math.round(c.y - cy - haut + Math.sin(etat.t / 10) * 1.5), bx = Math.round(c.x - cx);
+      const lab = Commandes.tactile ? "A" : "Espace";
+      const w = mesurer(lab) + 6;
+      rect(g, bx - w / 2 - 1, by - 1, w + 2, 13, "#1a1c2c"); rect(g, bx - w / 2, by, w, 11, "#f4f4f4");
+      rect(g, bx - 1, by + 11, 3, 2, "#1a1c2c"); pix(g, bx, by + 11, "#f4f4f4");
+      ecrire(g, lab, Math.round(bx - w / 2 + 3), by - 2, "#b13e53");
+    }
+  }
+  // Petit indicateur de sauvegarde automatique
+  if (etat.indicSauve > 0) {
+    const s = "Sauvegardé";
+    rect(g, LARGEUR - mesurer(s) - 10, 4, mesurer(s) + 6, 12, "#1a1c2c");
+    ecrire(g, s, LARGEUR - mesurer(s) - 7, 2, "#a7f070");
+  }
+}
+function ombre(x, y) {
+  g.globalAlpha = 0.35; ellipse(g, x, y, 6, 2.2, "#1a1c2c"); g.globalAlpha = 1;
+}
+function dessinerHeros() {
+  const h = etat.heros, x = Math.round(h.x - camera.x), y = Math.round(h.y - camera.y);
+  const f = h.bouge ? [1, 0, 2, 0][Math.floor(h.anim / 8) % 4] : 0;
+  ombre(x, y);
+  g.drawImage(SPRITES.heros, f * 16, DIRS.indexOf(h.dir) * 24, 16, 24, x - 8, y - 23, 16, 24);
+}
+function dessinerPnj(p) {
+  const x = Math.round(p.x - camera.x), y = Math.round(p.y - camera.y);
+  if (x < -20 || x > LARGEUR + 20 || y < -30 || y > HAUTEUR + 30) return;
+  if (p.sprite === "nautile") {
+    ombre(x, y);
+    g.drawImage(SPRITES.nautile, 0, DIRS.indexOf(p.dir) * 24, 16, 24, x - 8, y - 23, 16, 24);
+  } else if (p.sprite === "kroa") {
+    ombre(x, y);
+    const cligne = (etat.t % 200) < 8 ? 1 : 0;
+    const saut = (etat.t % 300) > 280 ? -1 : 0;
+    g.drawImage(SPRITES.kroa, cligne * 16, 0, 16, 16, x - 8, y - 15 + saut, 16, 16);
+  } else if (p.sprite === "plaque") {
+    g.drawImage(SPRITES.plaque, x - 8, y - 15);
+  }
+}
+
+function cadre(x, y, w, h, fond = "#1a1c2c", bord = "#f4f4f4") {
+  rect(g, x, y, w, h, bord); rect(g, x + 1, y + 1, w - 2, h - 2, "#333c57"); rect(g, x + 2, y + 2, w - 4, h - 4, fond);
+}
+function rendreDialogue() {
+  const d = etat.dialogue, b = bulleActuelle();
+  const bx = 4, by = 160, bw = LARGEUR - 8, bh = 52;
+  cadre(bx, by, bw, bh);
+  // Portrait
+  const por = SPRITES.portraits[b.qui];
+  rect(g, bx + 5, by + 9, 34, 34, "#566c86"); rect(g, bx + 6, by + 10, 32, 32, "#333c57");
+  if (por) g.drawImage(por, bx + 6, by + 10);
+  // Nom du personnage
+  const nom = remplir(PERSONNAGES[b.qui] ? PERSONNAGES[b.qui].nom : b.qui);
+  const nw = mesurer(nom) + 10;
+  rect(g, bx + 4, by - 12, nw + 2, 13, "#f4f4f4"); rect(g, bx + 5, by - 11, nw, 12, "#5d275d");
+  ecrire(g, nom, bx + 10, by - 13, "#ffcd75");
+  // Onglet « Plus simple » et étiquette « provisoire »
+  d.rectSimple = null;
+  let xd = bx + bw - 4;
+  if (b.simple) {
+    const lab = R.simple ? TEXTES.texteNormal : TEXTES.plusSimple;
+    const w = mesurer(lab) + 12;
+    xd -= w;
+    const actif = R.simple;
+    rect(g, xd - 1, by - 13, w + 2, 14, "#f4f4f4"); rect(g, xd, by - 12, w, 13, actif ? "#ffcd75" : "#3b5dc9");
+    ecrire(g, lab, xd + 6, by - 13, actif ? "#1a1c2c" : "#f4f4f4");
+    d.rectSimple = { x1: xd - 6, y1: by - 24, x2: xd + w + 6, y2: by + 4 };
+    xd -= 6;
+  }
+  if (b.provisoire) {
+    const lab = TEXTES.provisoire + (b.ref ? " · " + b.ref : "");
+    const w = mesurer(lab) + 8;
+    xd -= w;
+    rect(g, xd, by - 11, w, 12, "#ef7d57"); ecrire(g, lab, xd + 4, by - 13, "#1a1c2c");
+  }
+  // Texte (machine à écrire)
+  const lignes = d.pages[d.page];
+  let reste = Math.floor(d.car);
+  lignes.forEach((l, i) => {
+    const part = l.slice(0, Math.max(0, reste)); reste -= l.length;
+    ecrire(g, part, bx + 44, by + 4 + i * INTERLIGNE, "#f4f4f4");
+  });
+  if (d.car >= nbCarPage() && Math.floor(etat.t / 20) % 2 === 0) {
+    const tx = bx + bw - 12, ty = by + bh - 9;
+    rect(g, tx, ty, 7, 1, "#ffcd75"); rect(g, tx + 1, ty + 1, 5, 1, "#ffcd75"); rect(g, tx + 2, ty + 2, 3, 1, "#ffcd75"); pix(g, tx + 3, ty + 3, "#ffcd75");
+  }
+}
+
+function fondStrates(decal) {
+  rect(g, 0, 0, LARGEUR, HAUTEUR, "#41a6f6");
+  rect(g, 0, 0, LARGEUR, 40, "#3b5dc9");
+  for (let i = 0; i < 5; i++) {
+    const x = Math.round((i * 97 + decal * 0.2) % (LARGEUR + 60)) - 40, y = 10 + (i * 13) % 26;
+    rect(g, x, y, 34, 6, "#f4f4f4"); rect(g, x + 6, y - 4, 18, 4, "#f4f4f4"); rect(g, x + 2, y + 6, 30, 1, "#94b0c2");
+  }
+  const couches = ["#38b764", "#d9c9a3", "#b86f50", "#94b0c2", "#7a4841", "#566c86"];
+  let y = 120;
+  couches.forEach((c, i) => {
+    const hh = i === 0 ? 6 : 18;
+    rect(g, 0, y, LARGEUR, hh, c);
+    if (i > 0) for (let x = 0; x < LARGEUR; x += 7) if (hasard(x, i, 3) < 0.3) rect(g, x, y + Math.floor(hasard(x, i, 4) * (hh - 2)), 3, 1, "#333c57");
+    y += hh;
+  });
+}
+function rendreTitre(demarrage) {
+  fondStrates(etat.t);
+  ecrireCentre(g, TEXTES.titre, LARGEUR / 2, 46, "#f4f4f4", 2, "#1a1c2c");
+  ecrireCentre(g, TEXTES.sousTitre, LARGEUR / 2, 78, "#ffcd75", 1, "#1a1c2c");
+  // Le héros et Krôa sur la falaise
+  const f = [1, 0, 2, 0][Math.floor(etat.t / 12) % 4];
+  g.drawImage(SPRITES.heros, 0, 0, 16, 24, 176, 98, 16, 24);
+  g.drawImage(SPRITES.kroa, (etat.t % 200) < 8 ? 16 : 0, 0, 16, 16, 198, 106, 16, 16);
+  if (demarrage) {
+    const coul = Math.floor(etat.t / 40) % 2 ? "#ffcd75" : "#f4f4f4";
+    const s = Commandes.tactile ? TEXTES.toucher : TEXTES.toucherClavier;
+    const w = mesurer(s) + 16;
+    rect(g, (LARGEUR - w) / 2, 180, w, 16, "#1a1c2c");
+    ecrireCentre(g, s, LARGEUR / 2, 181, coul);
+  }
+  void f;
+}
+function rendreIntro() {
+  rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c");
+  let y = 22;
+  for (const para of TEXTES.intro) {
+    for (const l of couperLignes(typographier(para), 330)) { ecrireCentre(g, l, LARGEUR / 2, y, "#f4f4f4"); y += INTERLIGNE; }
+    y += 10;
+  }
+  const coul = Math.floor(etat.t / 40) % 2 ? "#ffcd75" : "#94b0c2";
+  ecrireCentre(g, typographier(TEXTES.continuer), LARGEUR / 2, 186, coul);
+}
+
+/* ---------- Menus dessinés dans le jeu ---------- */
+function rendreMenu() {
+  const m = etat.menus[etat.menus.length - 1];
+  const items = m.items.filter(it => !it.cache || !it.cache());
+  const textes = items.map(it => typographier(typeof it.txt === "function" ? it.txt() : it.txt));
+  const aide = Commandes.tactile ? "Touchez une ligne · B : retour" : "Flèches · Entrée : choisir · Échap : retour";
+  let w = Math.max(mesurer(m.titre || ""), mesurer(aide), ...textes.map(t => mesurer(t))) + 34;
+  w = Math.min(LARGEUR - 8, Math.max(200, w));
+  const note = m.note ? couperLignes(typographier(m.note), LARGEUR - 40) : [];
+  if (note.length) w = Math.min(LARGEUR - 8, Math.max(w, ...note.map(l => mesurer(l) + 20)));
+  const h = (m.titre ? 20 : 6) + note.length * INTERLIGNE + (note.length ? 4 : 0) + items.length * 15 + 18;
+  const x = Math.round((LARGEUR - w) / 2), y = Math.round((HAUTEUR - h) / 2);
+  g.globalAlpha = 0.5; rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c"); g.globalAlpha = 1;
+  cadre(x, y, w, h);
+  let yy = y + 4;
+  if (m.titre) { ecrireCentre(g, typographier(m.titre), LARGEUR / 2, yy, "#ffcd75"); yy += 16; }
+  for (const l of note) { ecrireCentre(g, l, LARGEUR / 2, yy, "#94b0c2"); yy += INTERLIGNE; }
+  if (note.length) yy += 4;
+  m.rects = [];
+  textes.forEach((t, i) => {
+    const sel = i === m.sel;
+    if (sel) {
+      rect(g, x + 4, yy + 1, w - 8, 14, "#5d275d");
+      const ay = yy + 4;
+      rect(g, x + 8, ay, 1, 7, "#ffcd75"); rect(g, x + 9, ay + 1, 1, 5, "#ffcd75"); rect(g, x + 10, ay + 2, 1, 3, "#ffcd75"); pix(g, x + 11, ay + 3, "#ffcd75");
+    }
+    ecrire(g, t, x + 16, yy, sel ? "#ffcd75" : "#f4f4f4");
+    m.rects.push({ x1: x, y1: yy, x2: x + w, y2: yy + 15, index: i });
+    yy += 15;
+  });
+  ecrireCentre(g, typographier(aide), LARGEUR / 2, y + h - 16, "#94b0c2");
+  m.visibles = items;
+}
+function rendreToasts() {
+  let y = 22;
+  for (const t of etat.toasts) {
+    const s = typographier(t.texte), w = mesurer(s) + 12;
+    g.globalAlpha = Math.min(1, t.duree / 20);
+    rect(g, (LARGEUR - w) / 2 - 1, y - 1, w + 2, 15, "#f4f4f4");
+    rect(g, (LARGEUR - w) / 2, y, w, 13, "#1a1c2c");
+    ecrireCentre(g, s, LARGEUR / 2, y - 1, "#f4f4f4");
+    g.globalAlpha = 1;
+    y += 17;
+  }
+}
+function toast(texte, duree = 180) {
+  etat.toasts = etat.toasts.filter(t => t.texte !== texte);
+  etat.toasts.push({ texte, duree });
+  if (etat.toasts.length > 3) etat.toasts.shift();
+}
+
+/* =====================================================================
+   COMMANDES (clavier, croix et boutons tactiles, toucher de l'écran)
+   ===================================================================== */
+const fileAppuis = [];     // appuis sur A, B, menu, haut, bas (traités à l'étape suivante)
+const fileTaps = [];       // touchers de l'écran (coordonnées internes)
+const Commandes = {
+  tactile: ("ontouchstart" in window) || navigator.maxTouchPoints > 0,
+  clavier: { haut: false, bas: false, gauche: false, droite: false },
+  croix: { dx: 0, dy: 0 }
+};
+function directionEntree() {
+  const k = Commandes.clavier, c = Commandes.croix;
+  let dx = (k.droite ? 1 : 0) - (k.gauche ? 1 : 0) + c.dx;
+  let dy = (k.bas ? 1 : 0) - (k.haut ? 1 : 0) + c.dy;
+  return { dx: Math.max(-1, Math.min(1, dx)), dy: Math.max(-1, Math.min(1, dy)) };
+}
+function dans(p, r) { return p.x >= r.x1 && p.x <= r.x2 && p.y >= r.y1 && p.y <= r.y2; }
+
+const TOUCHES = {
+  ArrowUp: "haut", KeyW: "haut", ArrowDown: "bas", KeyS: "bas",
+  ArrowLeft: "gauche", KeyA: "gauche", ArrowRight: "droite", KeyD: "droite"
+};
+function installerCommandes() {
+  // Clavier (KeyW/KeyA = Z/Q sur un clavier AZERTY)
+  window.addEventListener("keydown", e => {
+    Son.debloquer();
+    if (etat.modale) { if (e.key === "Escape") fermerModale(); return; }
+    const dir = TOUCHES[e.code];
+    if (dir) {
+      Commandes.clavier[dir] = true;
+      if (!e.repeat || etat.menus.length) fileAppuis.push(dir);
+      e.preventDefault(); return;
+    }
+    if (e.repeat) return;
+    if (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter" || e.code === "KeyE") { fileAppuis.push("A"); e.preventDefault(); }
+    else if (e.code === "KeyX" || e.code === "KeyB" || e.code === "Backspace") { fileAppuis.push("B"); e.preventDefault(); }
+    else if (e.code === "Escape") { fileAppuis.push("menu"); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", e => { const dir = TOUCHES[e.code]; if (dir) Commandes.clavier[dir] = false; });
+  window.addEventListener("blur", () => { for (const k in Commandes.clavier) Commandes.clavier[k] = false; });
+
+  // Croix directionnelle : on peut glisser le doigt d'une direction à l'autre
+  const croix = document.getElementById("croix");
+  const bras = { h: croix.querySelector(".h"), b: croix.querySelector(".b"), g: croix.querySelector(".g"), d: croix.querySelector(".d") };
+  let doigtCroix = null, dirPrec = "";
+  const lireCroix = e => {
+    const r = croix.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    let ddx = 0, ddy = 0;
+    if (dist > r.width * 0.1) {
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;       // 8 directions
+      if (ang > -67.5 && ang < 67.5) ddx = 1;
+      if (ang > 112.5 || ang < -112.5) ddx = -1;
+      if (ang > 22.5 && ang < 157.5) ddy = 1;
+      if (ang < -22.5 && ang > -157.5) ddy = -1;
+    }
+    Commandes.croix.dx = ddx; Commandes.croix.dy = ddy;
+    bras.h.classList.toggle("actif", ddy < 0); bras.b.classList.toggle("actif", ddy > 0);
+    bras.g.classList.toggle("actif", ddx < 0); bras.d.classList.toggle("actif", ddx > 0);
+    // Pour les menus : un appui par nouvelle direction
+    const nom = ddy < 0 ? "haut" : ddy > 0 ? "bas" : ddx < 0 ? "gauche" : ddx > 0 ? "droite" : "";
+    if (nom && nom !== dirPrec) fileAppuis.push(nom);
+    dirPrec = nom;
+  };
+  const lacherCroix = () => {
+    doigtCroix = null; dirPrec = ""; Commandes.croix.dx = 0; Commandes.croix.dy = 0;
+    for (const k in bras) bras[k].classList.remove("actif");
+  };
+  croix.addEventListener("pointerdown", e => { e.preventDefault(); Son.debloquer(); doigtCroix = e.pointerId; try { croix.setPointerCapture(e.pointerId); } catch (_) {} lireCroix(e); });
+  croix.addEventListener("pointermove", e => { if (e.pointerId === doigtCroix) lireCroix(e); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) croix.addEventListener(ev, e => { if (e.pointerId === doigtCroix) lacherCroix(); });
+
+  // Boutons A, B, Menu
+  const bouton = (id, nom) => {
+    const el = document.getElementById(id);
+    el.addEventListener("pointerdown", e => { e.preventDefault(); Son.debloquer(); el.classList.add("actif"); fileAppuis.push(nom); });
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(ev, () => el.classList.remove("actif"));
+  };
+  bouton("btnA", "A"); bouton("btnB", "B"); bouton("btnMenu", "menu");
+
+  // Bouton son (couper / remettre)
+  document.getElementById("btnSon").addEventListener("click", () => {
+    R.coupe = !R.coupe; sauverReglages(); Son.debloquer(); Son.appliquer(); majIconeSon();
+    toast(R.coupe ? "Son coupé" : "Son activé", 90);
+  });
+  // Bouton plein écran (absent sur iPhone, où le navigateur ne le permet pas)
+  document.getElementById("btnPlein").addEventListener("click", basculerPleinEcran);
+
+  // Toucher l'écran de jeu (dialogues, menus, écrans de titre)
+  ecranAff.addEventListener("pointerdown", e => {
+    e.preventDefault(); Son.debloquer();
+    const r = ecranAff.getBoundingClientRect();
+    fileTaps.push({ x: (e.clientX - r.left) / r.width * LARGEUR, y: (e.clientY - r.top) / r.height * HAUTEUR });
+  });
+  // Le son ne peut démarrer qu'après un geste de l'utilisateur
+  for (const ev of ["pointerup", "touchend", "click"]) window.addEventListener(ev, () => Son.debloquer(), true);
+
+  // Empêcher le zoom, le défilement et le menu « copier » (sauf dans les fenêtres)
+  const dansModale = e => e.target && e.target.closest && e.target.closest("#modale");
+  document.addEventListener("touchmove", e => { if (!dansModale(e)) e.preventDefault(); }, { passive: false });
+  document.addEventListener("gesturestart", e => e.preventDefault());
+  document.addEventListener("dblclick", e => { if (!dansModale(e)) e.preventDefault(); });
+  document.addEventListener("contextmenu", e => { if (!dansModale(e)) e.preventDefault(); });
+}
+function majIconeSon() {
+  document.getElementById("ondes").style.display = R.coupe ? "none" : "";
+  document.getElementById("barre").style.display = R.coupe ? "" : "none";
+}
+function pleinEcranPossible() {
+  const d = document.documentElement;
+  return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(d.requestFullscreen || d.webkitRequestFullscreen);
+}
+function basculerPleinEcran() {
+  const d = document.documentElement;
+  const actif = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (actif) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: "hide" }) : d.webkitRequestFullscreen();
+    if (p && p.then) p.then(() => {
+      if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+    }).catch(() => toast("Plein écran refusé par le navigateur"));
+  } catch (e) { toast("Plein écran indisponible"); }
+}
+
+/* =====================================================================
+   SAUVEGARDE (automatique, fichier, code de secours)
+   ===================================================================== */
+const CLE_SAUVEGARDE = "evo16_save_v1";
+const CLE_REGLAGES = "evo16_reglages_v1";
+const FORMAT_SAUVEGARDE = 1;          // à augmenter si le contenu de la sauvegarde change
+const PREFIXE_CODE = "EVO16-";
+
+function testerStockage() {
+  try {
+    const k = "evo16_test"; localStorage.setItem(k, "1");
+    const ok = localStorage.getItem(k) === "1"; localStorage.removeItem(k); return ok;
+  } catch (e) { return false; }
+}
+const STOCKAGE_OK = testerStockage();
+
+function chargerReglages() {
+  if (!STOCKAGE_OK) return;
+  try {
+    const r = JSON.parse(localStorage.getItem(CLE_REGLAGES) || "null");
+    if (r && typeof r === "object") for (const k in REGLAGES_DEFAUT) if (typeof r[k] === typeof REGLAGES_DEFAUT[k]) R[k] = r[k];
+    if (!(R.vitesse >= 0 && R.vitesse < VITESSES_TEXTE.length)) R.vitesse = 1;
+  } catch (e) {}
+}
+function sauverReglages() {
+  if (!STOCKAGE_OK) return;
+  try { localStorage.setItem(CLE_REGLAGES, JSON.stringify(R)); } catch (e) {}
+}
+function donneesPartie() {
+  const h = etat.heros;
+  return {
+    format: "evo16", version: FORMAT_SAUVEGARDE, jeu: VERSION,
+    prenom: etat.prenom, carte: "m0",
+    x: Math.round(h.x), y: Math.round(h.y), dir: h.dir,
+    drapeaux: Object.assign({}, etat.drapeaux),
+    date: new Date().toISOString()
+  };
+}
+// Sauvegarde dans le navigateur. Renvoie true si c'est réussi.
+function sauverPartie(silencieux) {
+  if (!etat.prenom || etat.ecran !== "jeu") return false;
+  etat.derniereSauvePos = Math.round(etat.heros.x) + "," + Math.round(etat.heros.y);
+  if (!STOCKAGE_OK) return false;
+  try {
+    localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify(donneesPartie()));
+    if (!silencieux) { toast(TEXTES.sauvegarde); Son.effet("sauve"); }
+    return true;
+  } catch (e) {
+    if (!silencieux) toast("Échec de la sauvegarde automatique");
+    return false;
+  }
+}
+function lirePartie() {
+  if (!STOCKAGE_OK) return null;
+  try {
+    const t = localStorage.getItem(CLE_SAUVEGARDE);
+    if (!t) return null;
+    const r = validerPartie(JSON.parse(t));
+    return r.ok ? r.donnees : null;
+  } catch (e) { return null; }
+}
+function effacerPartie() { if (STOCKAGE_OK) try { localStorage.removeItem(CLE_SAUVEGARDE); } catch (e) {} }
+
+// Mise à jour d'une ancienne sauvegarde vers le format actuel
+function migrerPartie(o) {
+  // Exemple pour plus tard : if (o.version === 1) { o.chapitre = 0; o.version = 2; }
+  return o;
+}
+function prenomValide(p) {
+  if (typeof p !== "string") return false;
+  const t = p.trim();
+  if (t.length < 1 || t.length > 12) return false;
+  for (const ch of t) if (!(/[A-Za-zÀ-ÿŒœ' \-]/.test(ch) && caractereConnu(ch))) return false;
+  return true;
+}
+// Vérifie une sauvegarde (fichier, code ou navigateur)
+function validerPartie(o) {
+  if (!o || typeof o !== "object" || o.format !== "evo16")
+    return { ok: false, erreur: "Ce n'est pas une sauvegarde de ce jeu." };
+  if (typeof o.version !== "number" || o.version < 1)
+    return { ok: false, erreur: "Cette sauvegarde est abîmée (version inconnue)." };
+  if (o.version > FORMAT_SAUVEGARDE)
+    return { ok: false, erreur: "Cette sauvegarde vient d'une version plus récente du jeu. Utilise la dernière version." };
+  o = migrerPartie(o);
+  if (!prenomValide(o.prenom)) return { ok: false, erreur: "Cette sauvegarde est abîmée (prénom illisible)." };
+  const d = { prenom: o.prenom.trim(), x: null, y: null, dir: DIRS.includes(o.dir) ? o.dir : "bas", drapeaux: {} };
+  if (Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < CARTE_L && o.y < CARTE_H) { d.x = o.x; d.y = o.y; }
+  if (o.drapeaux && typeof o.drapeaux === "object") for (const k in o.drapeaux) if (o.drapeaux[k] === true) d.drapeaux[k] = true;
+  return { ok: true, donnees: d };
+}
+function appliquerPartie(d) {
+  etat.prenom = d.prenom; etat.drapeaux = d.drapeaux;
+  initialiserCarte(); placerHerosDepart();
+  if (d.x !== null && libre(d.x, d.y)) { etat.heros.x = d.x; etat.heros.y = d.y; }
+  etat.heros.dir = d.dir;
+  etat.dialogue = null; etat.menus = [];
+  etat.ecran = "jeu";
+  majCommandesVisibles();
+}
+
+// Code de sauvegarde : texte compact à copier-coller (EVO16-…-somme)
+function versBase64(s) { const o = new TextEncoder().encode(s); let b = ""; for (const x of o) b += String.fromCharCode(x); return btoa(b); }
+function deBase64(s) { const b = atob(s); return new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))); }
+function somme(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36).toUpperCase().slice(0, 5); }
+function codeSauvegarde() {
+  const d = donneesPartie(); delete d.date;
+  const b = versBase64(JSON.stringify(d));
+  return PREFIXE_CODE + b + "-" + somme(b);
+}
+function lireCode(texte) {
+  const t = String(texte || "").replace(/\s+/g, "");
+  if (!t) return { ok: false, erreur: "Colle d'abord ton code dans la case." };
+  if (!t.startsWith(PREFIXE_CODE)) return { ok: false, erreur: "Ce code ne ressemble pas à un code de sauvegarde : il doit commencer par " + PREFIXE_CODE };
+  const reste = t.slice(PREFIXE_CODE.length), i = reste.lastIndexOf("-");
+  if (i < 0) return { ok: false, erreur: "Le code est incomplet. Copie-le en entier." };
+  const b = reste.slice(0, i), s = reste.slice(i + 1);
+  if (somme(b) !== s) return { ok: false, erreur: "Le code est incomplet ou contient une faute de frappe. Copie-le en entier." };
+  try { return validerPartie(JSON.parse(deBase64(b))); }
+  catch (e) { return { ok: false, erreur: "Le code est abîmé. Copie-le en entier." }; }
+}
+// Lit le contenu d'un fichier importé (fichier .json ou code collé dans un fichier texte)
+function lireTexteImporte(texte) {
+  const t = String(texte || "").trim();
+  if (t.startsWith(PREFIXE_CODE)) return lireCode(t);
+  try { return validerPartie(JSON.parse(t)); }
+  catch (e) { return { ok: false, erreur: "Ce fichier n'est pas une sauvegarde de ce jeu (format illisible)." }; }
+}
+function exporterFichier() {
+  const d = donneesPartie();
+  d._info = "Sauvegarde du jeu « Évolution du vivant ». Ne pas modifier ce fichier.";
+  const blob = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const nom = (etat.prenom || "partie").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || "partie";
+  a.href = url; a.download = "evolution_sauvegarde_" + nom + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* =====================================================================
+   SON (musique et bruitages générés par le code, Web Audio)
+   ===================================================================== */
+// Petite musique en boucle (numéros de notes MIDI ; 0 = silence), 1 case = 1 croche
+const MUSIQUE = {
+  tempo: 100,
+  melodie: [72, 0, 76, 79, 76, 0, 74, 72,  69, 0, 72, 76, 74, 0, 72, 69,
+            65, 0, 69, 72, 74, 0, 72, 69,  67, 0, 71, 74, 72, 71, 67, 0,
+            72, 0, 76, 79, 81, 0, 79, 76,  69, 0, 72, 76, 77, 0, 76, 72,
+            65, 0, 69, 72, 74, 72, 69, 65, 67, 0, 71, 74, 72, 0, 0, 0],
+  basse:   [48, 0, 55, 0, 48, 0, 55, 0,  45, 0, 52, 0, 45, 0, 52, 0,
+            41, 0, 48, 0, 41, 0, 48, 0,  43, 0, 50, 0, 43, 0, 50, 0]
+};
+const Son = {
+  ctx: null, maitre: null, busM: null, busE: null, minuteur: null, prochaine: 0, pas: 0,
+  debloquer() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.maitre = this.ctx.createGain(); this.maitre.connect(this.ctx.destination);
+        this.busM = this.ctx.createGain(); this.busM.connect(this.maitre);
+        this.busE = this.ctx.createGain(); this.busE.connect(this.maitre);
+        this.appliquer();
+      }
+      if (this.ctx.state !== "running" && !document.hidden) {
+        this.ctx.resume();
+        const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
+        s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+      }
+      if (etat.ecran !== "demarrage") this.demarrerMusique();
+    } catch (e) {}
+  },
+  appliquer() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.maitre.gain.setValueAtTime(R.coupe ? 0 : 1, t);
+    this.busM.gain.setValueAtTime(R.musique ? 0.5 : 0, t);
+    this.busE.gain.setValueAtTime(R.effets ? 0.8 : 0, t);
+    if (R.musique && !R.coupe && etat.ecran !== "demarrage") this.demarrerMusique(); else this.arreterMusique();
+  },
+  note(freq, debut, duree, type, vol, bus) {
+    const c = this.ctx, o = c.createOscillator(), gn = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, debut);
+    gn.gain.setValueAtTime(0.0001, debut);
+    gn.gain.linearRampToValueAtTime(vol, debut + 0.008);
+    gn.gain.setValueAtTime(vol, debut + duree * 0.5);
+    gn.gain.linearRampToValueAtTime(0.0001, debut + duree);
+    o.connect(gn); gn.connect(bus); o.start(debut); o.stop(debut + duree + 0.02);
+  },
+  midi(n) { return 440 * Math.pow(2, (n - 69) / 12); },
+  effet(nom) {
+    if (!this.ctx || !R.effets || R.coupe || this.ctx.state !== "running") return;
+    const t = this.ctx.currentTime, E = this.busE;
+    switch (nom) {
+      case "blip":   this.note(1046, t, 0.03, "square", 0.035, E); break;
+      case "menu":   this.note(880, t, 0.05, "square", 0.06, E); break;
+      case "ok":     this.note(784, t, 0.05, "square", 0.07, E); this.note(1175, t + 0.05, 0.08, "square", 0.07, E); break;
+      case "retour": this.note(587, t, 0.05, "square", 0.06, E); this.note(440, t + 0.05, 0.07, "square", 0.06, E); break;
+      case "sauve":  [523, 659, 784, 1046].forEach((f, i) => this.note(f, t + i * 0.06, 0.08, "triangle", 0.12, E)); break;
+      case "erreur": this.note(196, t, 0.18, "triangle", 0.15, E); break;
+    }
+  },
+  demarrerMusique() {
+    if (this.minuteur || !this.ctx || !R.musique || R.coupe) return;
+    this.prochaine = this.ctx.currentTime + 0.1; this.pas = 0;
+    this.minuteur = setInterval(() => this.planifier(), 50);
+  },
+  arreterMusique() { clearInterval(this.minuteur); this.minuteur = null; },
+  planifier() {
+    const c = this.ctx, croche = 30 / MUSIQUE.tempo;
+    if (c.state !== "running") { this.prochaine = c.currentTime + 0.1; return; }
+    if (this.prochaine < c.currentTime) this.prochaine = c.currentTime + 0.05;
+    while (this.prochaine < c.currentTime + 0.25) {
+      const m = MUSIQUE.melodie[this.pas % MUSIQUE.melodie.length];
+      const b = MUSIQUE.basse[this.pas % MUSIQUE.basse.length];
+      if (m) this.note(this.midi(m), this.prochaine, croche * 0.9, "square", 0.045, this.busM);
+      if (b) this.note(this.midi(b), this.prochaine, croche * 1.8, "triangle", 0.16, this.busM);
+      this.prochaine += croche; this.pas++;
+    }
+  },
+  pause(cache) {
+    if (!this.ctx) return;
+    if (cache) { this.arreterMusique(); this.ctx.suspend(); }
+    else { this.ctx.resume(); this.appliquer(); }
+  }
+};
+
+/* =====================================================================
+   ÉCRANS (démarrage, titre, prénom, menus, fenêtres, mise en page)
+   ===================================================================== */
+function quitterDemarrage() {
+  Son.debloquer();
+  const p = lirePartie();
+  if (p) { etat.ecran = "titre"; ouvrirMenu(menuTitre(p)); }
+  else etat.ecran = "intro";
+  Son.appliquer();
+  majCommandesVisibles();
+}
+function nouvellePartie() {
+  effacerPartie();
+  etat.prenom = ""; etat.drapeaux = {}; etat.menus = []; etat.dialogue = null;
+  etat.ecran = "intro";
+  majCommandesVisibles();
+}
+function commencerJeu(prenom) {
+  etat.prenom = prenom; etat.drapeaux = {};
+  initialiserCarte(); placerHerosDepart();
+  etat.ecran = "jeu";
+  majCommandesVisibles();
+  sauverPartie(true);
+  toast(Commandes.tactile ? TEXTES.aideTactile : TEXTES.aideClavier, 360);
+  avertirStockage();
+}
+function avertirStockage() {
+  if (STOCKAGE_OK || etat.avertiStockage) return;
+  etat.avertiStockage = true;
+  ouvrirModale({
+    titre: "Attention : pas de sauvegarde automatique",
+    texte: "Ce navigateur n’enregistre pas la partie (par exemple quand le fichier est ouvert en mode aperçu). Ta progression sera perdue si tu fermes la page. Pour la garder : Menu, puis Sauvegarde, puis « Afficher mon code de sauvegarde ».",
+    boutons: [{ texte: "J’ai compris", action: fermerModale }]
+  });
+}
+
+/* ---------- Menus ---------- */
+function ouvrirMenu(m) { m.sel = m.sel || 0; etat.menus.push(m); Son.effet("menu"); }
+function fermerMenu() { etat.menus.pop(); Son.effet("retour"); }
+function fermerMenus() { etat.menus = []; }
+function majMenu(appuis, taps) {
+  const m = etat.menus[etat.menus.length - 1];
+  const items = m.visibles || m.items;
+  if (appuis.has("menu") && m.annulable !== false) { fermerMenus(); Son.effet("retour"); return; }
+  if (appuis.has("B") && m.annulable !== false) { fermerMenu(); return; }
+  for (const a of appuis.liste || []) {     // chaque appui compte, même rapide
+    if (a === "haut") { m.sel = (m.sel + items.length - 1) % items.length; Son.effet("blip"); }
+    if (a === "bas") { m.sel = (m.sel + 1) % items.length; Son.effet("blip"); }
+  }
+  let choisi = appuis.has("A") ? m.sel : -1;
+  for (const t of taps) if (m.rects) for (const r of m.rects) if (dans(t, r)) { m.sel = r.index; choisi = r.index; }
+  if (choisi >= 0 && items[choisi]) { Son.effet("ok"); items[choisi].action(); }
+}
+function menuTitre(p) {
+  return { titre: null, annulable: false, items: [
+    { txt: () => "Continuer avec " + p.prenom, action: () => { fermerMenus(); appliquerPartie(p); toast("Bon retour, " + p.prenom + " !"); avertirStockage(); } },
+    { txt: "Nouvelle partie", action: () => ouvrirMenu(menuConfirmerNouvelle(true)) },
+    { txt: "Charger une sauvegarde…", action: () => ouvrirMenu(menuCharger()) }
+  ] };
+}
+function menuPrincipal() {
+  return { titre: "Menu", items: [
+    { txt: "Reprendre", action: () => fermerMenus() },
+    { txt: "Sauvegarde…", action: () => ouvrirMenu(menuSauvegarde()) },
+    { txt: () => "Musique : " + (R.musique ? "oui" : "non"), action: () => { R.musique = !R.musique; reglageChange(); } },
+    { txt: () => "Bruitages : " + (R.effets ? "oui" : "non"), action: () => { R.effets = !R.effets; reglageChange(); } },
+    { txt: () => "Vitesse du texte : " + VITESSES_TEXTE[R.vitesse].nom, action: () => { R.vitesse = (R.vitesse + 1) % VITESSES_TEXTE.length; reglageChange(); } },
+    { txt: () => "Textes « Plus simple » : " + (R.simple ? "oui" : "non"), action: () => { R.simple = !R.simple; reglageChange(); } },
+    { txt: () => "Afficher les images/s : " + (R.fps ? "oui" : "non"), action: () => { R.fps = !R.fps; reglageChange(); } },
+    { txt: "Nouvelle partie…", action: () => ouvrirMenu(menuConfirmerNouvelle(false)) },
+    { txt: "Quitter…", action: () => ouvrirMenu(menuQuitter()) }
+  ] };
+}
+function reglageChange() { sauverReglages(); Son.appliquer(); majIconeSon(); }
+function menuSauvegarde() {
+  return { titre: "Sauvegarde", items: [
+    { txt: "Sauvegarder maintenant", action: () => { if (!sauverPartie(false)) toast("Sauvegarde automatique impossible ici : utilise le code"); } },
+    { txt: "Exporter un fichier", action: fenetreExport },
+    { txt: "Afficher mon code de sauvegarde", action: fenetreCode },
+    { txt: "Charger une sauvegarde…", action: () => ouvrirMenu(menuCharger()) },
+    { txt: "Retour", action: fermerMenu }
+  ] };
+}
+function menuCharger() {
+  return { titre: "Charger une sauvegarde", items: [
+    { txt: "Importer un fichier", action: fenetreImport },
+    { txt: "Coller un code de sauvegarde", action: fenetreColler },
+    { txt: "Retour", action: fermerMenu }
+  ] };
+}
+// Quitter : retour à l'écran de démarrage (un site web ne peut pas fermer
+// lui-même l'onglet du navigateur).
+function menuQuitter() {
+  return { titre: TEXTES.quitterQuestion, note: TEXTES.quitterNote, items: [
+    { txt: "Sauvegarder et quitter", action: () => quitterPartie(true) },
+    { txt: "Quitter sans sauvegarder", action: () => quitterPartie(false) },
+    { txt: "Annuler", action: fermerMenu }
+  ] };
+}
+function quitterPartie(sauver) {
+  const ok = sauver ? sauverPartie(true) : false;
+  fermerMenus(); etat.dialogue = null;
+  etat.ecran = "demarrage";
+  Son.arreterMusique();
+  majCommandesVisibles();
+  if (sauver && !ok && !STOCKAGE_OK) toast("Sauvegarde impossible ici : pense au code de secours", 300);
+  else toast(sauver ? TEXTES.quitte : TEXTES.quitteSansSauver, 300);
+}
+function menuConfirmerNouvelle(depuisTitre) {
+  return { titre: "Effacer la partie et recommencer ?", items: [
+    { txt: "Non, revenir", action: fermerMenu },
+    { txt: "Oui, recommencer", action: () => { nouvellePartie(); } }
+  ] };
+}
+
+/* ---------- Fenêtres HTML (saisie de texte, copier-coller, fichiers) ---------- */
+const M = {
+  fond: document.getElementById("modale"), titre: document.getElementById("modTitre"),
+  texte: document.getElementById("modTexte"), champ: document.getElementById("modChamp"),
+  zone: document.getElementById("modZone"), message: document.getElementById("modMessage"),
+  boutons: document.getElementById("modBoutons")
+};
+function ouvrirModale(o) {
+  etat.modale = true;
+  for (const k in Commandes.clavier) Commandes.clavier[k] = false;
+  M.titre.textContent = o.titre || ""; M.texte.textContent = o.texte || "";
+  M.champ.classList.toggle("cache", !o.champ); M.zone.classList.toggle("cache", !o.zone);
+  if (o.champ) { M.champ.value = o.champ.valeur || ""; M.champ.placeholder = o.champ.indice || ""; }
+  if (o.zone) { M.zone.value = o.zone.valeur || ""; M.zone.readOnly = !!o.zone.lecture; M.zone.placeholder = o.zone.indice || ""; }
+  message("");
+  M.boutons.innerHTML = "";
+  for (const b of o.boutons) {
+    const el = document.createElement("button");
+    el.textContent = b.texte; if (b.secondaire) el.className = "secondaire";
+    el.addEventListener("click", () => b.action());
+    M.boutons.appendChild(el);
+  }
+  M.fond.classList.remove("cache");
+  M.onEntree = o.onEntree || null;
+}
+function fermerModale() {
+  M.champ.blur(); M.zone.blur();
+  M.fond.classList.add("cache");
+  etat.modale = false;
+  window.scrollTo(0, 0);
+  setTimeout(miseEnPage, 50);
+}
+function message(t, erreur) { M.message.textContent = t; M.message.classList.toggle("erreur", !!erreur); }
+
+function demanderPrenom() {
+  ouvrirModale({
+    titre: "Comment s’appelle ton personnage ?",
+    texte: "Choisis un prénom pour ton héros ou ton héroïne (12 lettres au maximum). Ce n’est pas forcément ton vrai prénom. Il reste uniquement sur cet appareil.",
+    champ: { valeur: "", indice: "Par exemple : Octave" },
+    boutons: [{ texte: "C’est parti !", action: validerPrenom }],
+    onEntree: validerPrenom
+  });
+  setTimeout(() => { try { M.champ.focus(); } catch (e) {} }, 100);
+}
+function validerPrenom() {
+  const p = M.champ.value.trim().replace(/\s+/g, " ");
+  if (!p) { message("Écris un prénom pour continuer.", true); return; }
+  if (!prenomValide(p)) { message("Utilise seulement des lettres (les accents sont permis), un espace ou un trait d’union.", true); return; }
+  fermerModale(); Son.effet("ok");
+  commencerJeu(p);
+}
+function fenetreExport() {
+  ouvrirModale({
+    titre: "Exporter un fichier de sauvegarde",
+    texte: "Un fichier .json va être téléchargé. Garde-le : tu pourras le recharger avec « Importer un fichier ». Si rien ne se passe sur ton téléphone, utilise plutôt le code de sauvegarde.",
+    boutons: [
+      { texte: "Télécharger", action: () => { try { exporterFichier(); message("Fichier envoyé au téléchargement."); } catch (e) { message("Le téléchargement a échoué. Utilise le code de sauvegarde.", true); } } },
+      { texte: "Fermer", secondaire: true, action: fermerModale }
+    ]
+  });
+}
+function fenetreCode() {
+  const code = codeSauvegarde();
+  ouvrirModale({
+    titre: "Ton code de sauvegarde",
+    texte: "Copie ce code et garde-le (par exemple dans tes notes). Pour reprendre ta partie, même sur un autre appareil : Menu, Sauvegarde, Charger une sauvegarde, Coller un code.",
+    zone: { valeur: code, lecture: true },
+    boutons: [
+      { texte: "Copier", action: () => copierTexte(code) },
+      { texte: "Fermer", secondaire: true, action: fermerModale }
+    ]
+  });
+}
+function copierTexte(t) {
+  const secours = () => {
+    M.zone.focus(); M.zone.select(); M.zone.setSelectionRange(0, t.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    message(ok ? "Code copié !" : "Copie automatique impossible : sélectionne le texte et copie-le.", !ok);
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => message("Code copié !"), secours);
+  else secours();
+}
+function chargerDepuis(r) {
+  if (!r.ok) { message(r.erreur, true); Son.effet("erreur"); return; }
+  fermerModale(); fermerMenus();
+  appliquerPartie(r.donnees);
+  sauverPartie(true);
+  toast("Partie de " + r.donnees.prenom + " chargée");
+  Son.effet("sauve");
+  avertirStockage();
+}
+function fenetreColler() {
+  ouvrirModale({
+    titre: "Coller un code de sauvegarde",
+    texte: "Colle ton code dans la case (appui long, puis « Coller »). Attention : la partie en cours sur cet appareil sera remplacée.",
+    zone: { valeur: "", lecture: false, indice: "EVO16-…" },
+    boutons: [
+      { texte: "Charger", action: () => chargerDepuis(lireCode(M.zone.value)) },
+      { texte: "Annuler", secondaire: true, action: fermerModale }
+    ]
+  });
+}
+const champFichier = document.getElementById("fichierImport");
+champFichier.addEventListener("change", () => {
+  const f = champFichier.files && champFichier.files[0];
+  champFichier.value = "";
+  if (!f) return;
+  if (f.size > 100000) { message("Ce fichier est trop gros pour être une sauvegarde de ce jeu.", true); return; }
+  const lecteur = new FileReader();
+  lecteur.onload = () => chargerDepuis(lireTexteImporte(lecteur.result));
+  lecteur.onerror = () => message("Impossible de lire ce fichier.", true);
+  lecteur.readAsText(f);
+});
+function fenetreImport() {
+  ouvrirModale({
+    titre: "Importer un fichier de sauvegarde",
+    texte: "Choisis le fichier .json exporté plus tôt. Attention : la partie en cours sur cet appareil sera remplacée.",
+    boutons: [
+      { texte: "Choisir un fichier", action: () => champFichier.click() },
+      { texte: "Annuler", secondaire: true, action: fermerModale }
+    ]
+  });
+}
+M.champ.addEventListener("keydown", e => { if (e.key === "Enter" && M.onEntree) { e.preventDefault(); M.onEntree(); } });
+
+/* ---------- Mise en page : agrandissement entier, zones sûres, rotation ---------- */
+function zonesSures() {
+  const s = getComputedStyle(document.getElementById("mesure"));
+  return { h: parseFloat(s.paddingTop) || 0, d: parseFloat(s.paddingRight) || 0, b: parseFloat(s.paddingBottom) || 0, g: parseFloat(s.paddingLeft) || 0 };
+}
+function miseEnPage() {
+  const dpr = window.devicePixelRatio || 1;
+  const W = window.innerWidth, H = window.innerHeight, z = zonesSures();
+  const aw = Math.max(1, W - z.g - z.d), ah = Math.max(1, H - z.h - z.b);
+  // Facteur entier en pixels physiques : le pixel art reste net
+  let k = Math.floor(Math.min(aw * dpr / LARGEUR, ah * dpr / HAUTEUR));
+  // Taille des commandes selon la hauteur de l'écran
+  const croix = Math.max(100, Math.min(160, H * 0.36)), btn = Math.max(50, Math.min(72, H * 0.16));
+  document.body.style.setProperty("--croix", croix + "px");
+  document.body.style.setProperty("--btn", btn + "px");
+  // Sur téléphone : si possible, on réduit d'un cran pour que la croix et les
+  // boutons restent dans les bandes noires, sans cacher le jeu (dialogues).
+  if (Commandes.tactile && W > H) {
+    const besoin = Math.max(croix, btn * 2.1) + 12;
+    for (let k2 = k; k2 >= 1; k2--) {
+      const bande = (aw - LARGEUR * k2 / dpr) / 2, haut = HAUTEUR * k2 / dpr;
+      if (haut < ah * 0.7) break;
+      if (bande >= besoin) { k = k2; break; }
+    }
+  }
+  let dw, dh;
+  {
+    const besoin = Math.max(croix, btn * 2.1) + 12;
+    etat.chevauchement = Commandes.tactile && (aw - LARGEUR * Math.max(1, k) / dpr) / 2 < besoin;
+  }
+  if (k >= 1) { dw = LARGEUR * k; dh = HAUTEUR * k; }
+  else { const f = Math.min(aw * dpr / LARGEUR, ah * dpr / HAUTEUR); dw = Math.floor(LARGEUR * f); dh = Math.floor(HAUTEUR * f); }
+  if (ecranAff.width !== dw || ecranAff.height !== dh) { ecranAff.width = dw; ecranAff.height = dh; }
+  const cw = dw / dpr, ch = dh / dpr;
+  ecranAff.style.width = cw + "px"; ecranAff.style.height = ch + "px";
+  ecranAff.style.left = Math.round(z.g + (aw - cw) / 2) + "px";
+  ecranAff.style.top = Math.round(z.h + (ah - ch) / 2) + "px";
+  // Portrait sur téléphone : demander de tourner l'appareil (le jeu se met en pause)
+  const portrait = Commandes.tactile && H > W;
+  document.getElementById("tourner").classList.toggle("cache", !portrait);
+  etat.pause = portrait;
+  etatCommandes = "";
+  rendu();
+}
+// Pendant un dialogue, la croix (inutile) est cachée. Sur un écran 16:9 où les
+// boutons A et B recouvriraient le texte, ils sont cachés aussi : on touche
+// alors la bulle pour avancer et l'onglet « Plus simple » pour changer.
+let etatCommandes = "";
+function majCommandesVisibles() {
+  const t = Commandes.tactile, enJeu = etat.ecran !== "demarrage";
+  const dial = !!etat.dialogue, cle = [etat.ecran, dial, etat.chevauchement].join();
+  if (cle === etatCommandes) return; etatCommandes = cle;
+  document.getElementById("croix").classList.toggle("cache", !(t && enJeu && !dial));
+  document.getElementById("btnA").classList.toggle("cache", !(t && enJeu && !(dial && etat.chevauchement)));
+  document.getElementById("btnB").classList.toggle("cache", !(t && enJeu && !(dial && etat.chevauchement)));
+  document.getElementById("btnMenu").classList.toggle("cache", etat.ecran !== "jeu");
+  document.getElementById("btnSon").classList.toggle("cache", false);
+  document.getElementById("btnPlein").classList.toggle("cache", !pleinEcranPossible());
+}
+
+/* ---------- Boucle principale (pas de temps fixe, 60 étapes par seconde) ---------- */
+let dernier = 0, accu = 0, imagesSeconde = 0, debutSeconde = 0;
+const PAS = 1000 / 60;
+function boucle(maintenant) {
+  requestAnimationFrame(boucle);
+  if (!dernier) dernier = maintenant;
+  let dt = maintenant - dernier; dernier = maintenant;
+  if (dt > 250) dt = 250;
+  accu += dt;
+  let n = 0;
+  while (accu >= PAS && n < 5) { maj(); accu -= PAS; n++; }
+  if (n === 5) accu = 0;
+  if (n > 0) {
+    rendu(); imagesSeconde++;
+    if (maintenant - debutSeconde >= 1000) { etat.fps = imagesSeconde; imagesSeconde = 0; debutSeconde = maintenant; }
+  }
+}
+
+function demarrer() {
+  chargerReglages();
+  construirePolice();
+  construireSprites();
+  preparerDecor();
+  initialiserCarte(); placerHerosDepart();
+  verifierTextes();
+  installerCommandes();
+  majIconeSon();
+  majCommandesVisibles();
+  miseEnPage();
+  window.addEventListener("resize", miseEnPage);
+  window.addEventListener("orientationchange", () => { setTimeout(miseEnPage, 300); setTimeout(miseEnPage, 800); });
+  document.addEventListener("fullscreenchange", miseEnPage);
+  document.addEventListener("webkitfullscreenchange", miseEnPage);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { sauverPartie(true); Son.pause(true); } else { Son.pause(false); dernier = 0; }
+  });
+  window.addEventListener("pagehide", () => sauverPartie(true));
+  requestAnimationFrame(boucle);
+}
+demarrer();
+</script>
+</body>
+</html>
