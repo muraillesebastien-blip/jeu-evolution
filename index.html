@@ -148,7 +148,7 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.6";
+const VERSION = "0.7";
 
 // Personnages et objets qui « parlent » (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
@@ -159,7 +159,9 @@ const PERSONNAGES = {
   pancarte:  { nom: "Pancarte" },
   coquille:  { nom: "Trouvaille" },
   empreinte: { nom: "Trouvaille" },
-  dent:      { nom: "Trouvaille" }
+  dent:      { nom: "Trouvaille" },
+  plaque:    { nom: "Objet étrange" },
+  carnet:    { nom: "Carnet de fouilles" }
 };
 
 // Dialogues du prologue, partie 1 (tutoriel et énigme N01).
@@ -359,24 +361,39 @@ const OBJECTIFS = [
   { si: "n01_reussi",     texte: "Retourne voir Krôa" },
   { si: "gloubert_refute", texte: "Parle à Gloubert Vitfait" },
   { si: "partie1_finie",  texte: "Retourne voir Vieux Nautile" },
-  { si: null,             texte: "Fin de la partie 1 du prologue. La suite arrive bientôt !" }
+  { si: "premier_coup",   texte: "Essaie ton bâton ({B}) sur un arbre, un rocher ou une poterie" },
+  { si: "n02_reussi",     texte: "Rejoins Krôa au pied de la falaise" },
+  { si: "gloubert2_refute", texte: "Gloubert est revenu : réponds-lui" },
+  { si: "plaque_vue",     texte: "Examine l'objet étrange au pied de la falaise" },
+  { si: "prologue_fini",  texte: "Montre la plaque à Vieux Nautile" },
+  { si: null,             texte: "Fin du prologue. Bravo ! La suite arrive bientôt." }
 ];
 
 // Textes de l'interface
 const TEXTES = {
   titre: "Céphalides :\nl'énigme des Humains",   // \n = retour à la ligne
-  sousTitre: "UAA 16 · prologue, partie 1 · v" + VERSION,
+  sousTitre: "UAA 16 · prologue · v" + VERSION,
   toucher: "Touchez l'écran pour commencer",
   toucherClavier: "Appuyez sur Espace ou cliquez pour commencer",
   continuer: "Touchez pour continuer",
   intro: [
     "Ce jeu se passe dans un futur très lointain, des dizaines de millions d'années après la disparition des humains.",
     "Le monde, les Céphalides et les autres habitants sont imaginaires. La science, elle, est exacte.",
-    "Version de test : seule la première partie du prologue est jouable."
+    "Version de test : seul le prologue est jouable."
   ],
   aideTactile: "Croix : se déplacer · A : agir · Menu : réglages",
   aideClavier: "Flèches ou ZQSD : se déplacer · Espace : agir · Échap : menu",
-  carnetBientot: "Le carnet de fouilles arrivera bientôt.",
+  carnetBientot: "Ton carnet est vide pour l'instant. Réussis une énigme !",
+  carnet: "Carnet de fouilles",
+  magasin: "Magasin",
+  coquilles: "coquilles",
+  coquille: "coquille",
+  decorA: { arbre: "Un bel arbre. Un coup de bâton le ferait peut-être trembler…",
+            rocher: "Un gros rocher. Qu'y a-t-il dessous ?", pot: "Une vieille poterie." },
+  dejaVide: "Il n'y a plus rien ici.",
+  boudeEncore: "{nom} boude encore ({s} s).",
+  pasAssez: "Pas assez de coquilles !",
+  achete: "Acheté !",
   objectif: "Objectif : ",
   enigmeAideTactile: "Touche une carte · B : un indice",
   enigmeAideClavier: "Espace : choisir · X : un indice",
@@ -392,6 +409,219 @@ const TEXTES = {
   texteNormal: "Texte normal",
   provisoire: "provisoire"
 };
+
+
+/* ---------- Prologue, partie 2 : bâton, couches de la falaise, plaque ---------- */
+Object.assign(DIALOGUES, {
+  nautile_baton: [
+    { qui: "nautile", texte: "Gloubert est reparti ? Ha ! Il conclut toujours trop vite, celui-là." },
+    { qui: "nautile", texte: "Bravo, {prenom}. Tu sais maintenant comment se forme un fossile." },
+    { qui: "nautile", texte: "Tiens, voici un cadeau : mon vieux bâton de marche. Il est à toi !" },
+    { qui: "nautile", texte: "Appuie sur {B} pour donner un coup de bâton aux arbres, aux rochers et aux poteries." },
+    { qui: "nautile", texte: "Parfois, des coquilles en tombent. Chaque objet ne donne des coquilles qu'une seule fois." },
+    { qui: "nautile", texte: "Mais jamais de bâton sur un fossile ! Un fossile se dégage au pinceau, avec soin." },
+    { qui: "nautile", texte: "Et ne tape pas les gens. Ils n'aiment pas ça du tout… et ils bouderont." },
+    { qui: "nautile", texte: "Les énigmes réussies rapportent aussi des coquilles. Encore plus si tu n'utilises pas d'indice !" },
+    { qui: "nautile", texte: "Tes coquilles se dépensent au Magasin, dans le Menu : de nouvelles apparences et des talents pour ton bâton." },
+    { qui: "nautile", texte: "Ensuite, rejoins Krôa au pied de la falaise. Il a vu quelque chose dans les couches." }
+  ],
+  nautile_rappel2: [
+    { qui: "nautile", texte: "Krôa t'attend au pied de la falaise, au fond de la carrière." }
+  ],
+  nautile_plaque: [
+    { qui: "heros",   texte: "Vieux Nautile ! Regarde ce que nous avons trouvé tout en haut de la falaise." },
+    { qui: "nautile", texte: "Une plaque gravée… Ni roche, ni fossile. Quelqu'un l'a fabriquée exprès." },
+    { qui: "nautile", texte: "Les vieux récits parlent d'un peuple disparu depuis des dizaines de millions d'années : les Humains." },
+    { qui: "nautile", texte: "Qui étaient-ils ? Pourquoi ont-ils disparu ? Personne ne le sait vraiment." },
+    { qui: "nautile", texte: "Pour le savoir, il faudra des preuves, pas des « c'est évident ». C'est notre grande énigme, {prenom}." },
+    { qui: "nautile", texte: "J'ai noté cet indice dans ton carnet de fouilles. Tu le trouveras dans le Menu." }
+  ],
+  nautile_fin_prologue: [
+    { qui: "nautile", texte: "Le prologue est terminé, {prenom}. Bravo ! La suite de l'aventure arrive bientôt." }
+  ],
+  kroa_falaise: [
+    { qui: "kroa", texte: "Croâ ! Regarde la falaise : la roche est faite de couches empilées." },
+    { qui: "kroa", texte: "Dans chaque couche, il y a quelque chose. Lequel est le plus ancien ? Range-les !" }
+  ],
+  kroa_n02_reussite: [
+    { qui: "kroa", texte: "Croâ ! Exactement ! Le poisson est le plus ancien, la plaque la plus récente." },
+    { qui: "kroa", ref: "N02", provisoire: true,
+      texte: "Les sédiments se déposent en couches successives. Dans une série qui n'a pas été bouleversée, une couche est plus ancienne que celle qui la recouvre.",
+      simple: "Les couches de roche s'empilent comme des feuilles sur une pile. La couche du bas est la plus vieille." },
+    { qui: "kroa", ref: "N02", provisoire: true,
+      texte: "Un fossile situé dans une couche plus basse est donc, en général, plus ancien.",
+      simple: "Un fossile plus bas dans les couches est, en général, plus vieux." },
+    { qui: "kroa", texte: "Et cette plaque, tout en haut… elle n'est pas comme les autres. Oh non, revoilà Gloubert !" }
+  ],
+  kroa_apres_n02: [
+    { qui: "kroa", texte: "Gloubert est juste à côté. Va lui répondre, preuves à l'appui !" }
+  ],
+  kroa_apres_plaque: [
+    { qui: "kroa", texte: "Montre vite la plaque à Vieux Nautile, à l'entrée de la carrière !" }
+  ],
+  gloubert2_intro: [
+    { qui: "gloubert", texte: "Encore toi ! Les couches, moi, je les comprends mieux que personne." }
+  ],
+  gloubert2_fin: [
+    { qui: "gloubert", texte: "Grmbl… Les couches, c'est plus compliqué que prévu." },
+    { qui: "gloubert", texte: "Je retourne à ma découverte capitale. Elle, au moins, me donne raison !" },
+    { qui: "kroa", texte: "Croâ ! Je vole chercher la plaque tout en haut. Attends-moi !" },
+    { qui: "kroa", texte: "Voilà ! Je l'ai posée au pied de la falaise. Examine-la avec {A}." }
+  ],
+  plaque_etrange: [
+    { qui: "heros",  texte: "Une plaque dure et lisse, couverte de signes gravés…" },
+    { qui: "plaque", texte: "Ce n'est pas une roche ordinaire, et ce n'est pas un fossile : quelqu'un l'a fabriquée." },
+    { qui: "heros",  texte: "Qui a pu faire ça ? Il faut la montrer à Vieux Nautile !" }
+  ],
+  // Coups de bâton sur les personnages (bouderie)
+  boude_nautile: [{ qui: "nautile", texte: "Aïe ! Ma vieille coquille ! Je ne te parle plus pendant {s} secondes." }],
+  boude_kroa:    [{ qui: "kroa",    texte: "CROÂ ! Ça fait mal ! Je boude. Reviens dans {s} secondes." }],
+  boude_gloubert:[{ qui: "gloubert", texte: "Mon chapeau ! Tu es aussi brutal que pressé. Je ne te parle plus pendant {s} secondes !" }],
+  pas_fossile: [{ qui: "heros", texte: "Non ! Un fossile, ça se dégage au pinceau, pas au bâton." }]
+});
+
+// Énigme N02 : ranger les objets des couches, du plus ancien au plus récent.
+// Le dessin de la falaise (schema) est affiché à droite des cartes.
+const ENIGME_N02 = {
+  ref: "N02", provisoire: true,
+  titre: "Énigme : qui est le plus ancien ?",
+  consigne: "Range-les du plus ancien (1) au plus récent (4).",
+  consigneClavier: "Range-les du plus ancien (1) au plus récent (4).",
+  schema: "couches",
+  etapes: [
+    { court: "Poisson", texte: "Le poisson fossile" },
+    { court: "Coquille", texte: "La coquille fossile",
+      erreur: "Regarde le dessin : sous la coquille, il y a encore une couche. Elle s'est déposée avant.",
+      erreurSimple: "Il y a une couche plus bas. Elle est plus vieille." },
+    { court: "Feuille", texte: "La feuille fossile",
+      erreur: "La feuille est dans une couche posée sur d'autres. Les couches du dessous sont plus anciennes.",
+      erreurSimple: "Il y a des couches sous la feuille. Elles sont plus vieilles." },
+    { court: "Plaque", texte: "La plaque gravée",
+      erreur: "La plaque est dans la couche du haut : cette couche s'est déposée en dernier. C'est la plus récente !",
+      erreurSimple: "La couche du haut est la plus jeune." }
+  ],
+  ordreAffiche: [2, 3, 0, 1],
+  indice: [
+    { qui: "kroa", texte: "Les couches s'empilent comme des feuilles sur une pile. Laquelle a été posée en premier ?" }
+  ],
+  reussite: "kroa_n02_reussite",
+  drapeau: "n02_reussi"
+};
+
+// Débat N02 avec Gloubert (même fonctionnement que DEBAT_N01)
+const DEBAT_N02 = [
+  { ref: "N02",
+    gloubert: "La couche du haut est la plus vieille : elle est là depuis le début, c'est évident !",
+    question: "Gloubert a-t-il raison ?",
+    choix: [
+      { texte: "Oui, car elle est plus claire que les autres.",
+        retour: "La couleur ne donne pas l'âge. Ce qui compte, c'est l'ordre : une couche est plus ancienne que celle qui la recouvre.",
+        retourSimple: "La couleur ne dit pas l'âge. La couche du bas est la plus vieille." },
+      { texte: "Non : chaque couche recouvre une couche plus ancienne.", juste: true,
+        retour: "Non, Gloubert : la couche du haut s'est déposée en dernier. Celle du bas est la plus ancienne.",
+        retourSimple: "Non : la couche du haut est la plus jeune. Celle du bas est la plus vieille." },
+      { texte: "Oui : le haut est là depuis le début.",
+        retour: "Impossible : une couche ne peut se déposer que sur une couche qui existe déjà. Le haut arrive donc en dernier.",
+        retourSimple: "Une couche se pose sur une autre. Le haut arrive en dernier." }
+    ],
+    reaction: "Hmpf. Le bas, le haut… c'est une question de point de vue." },
+  { ref: "N02",
+    gloubert: "Mon fossile était à 10 mètres de profondeur, dans une autre carrière. Le tien, à 3 mètres. Le mien est donc plus vieux !",
+    question: "Gloubert peut-il conclure ainsi ?",
+    choix: [
+      { texte: "Oui : plus c'est profond en mètres, plus c'est vieux, partout.",
+        retour: "Pas partout ! Les mètres ne suffisent pas pour comparer deux endroits. Seul l'ordre des couches compte, et elles ont pu être plissées.",
+        retourSimple: "Non : les mètres ne suffisent pas. Il faut regarder l'ordre des couches." },
+      { texte: "Non : il faut comparer l'ordre des couches, pas les mètres.", juste: true,
+        retour: "Non : seul l'ordre des couches compte. Et les couches ont pu être plissées.",
+        retourSimple: "Non : ce sont les couches qui comptent, pas les mètres." }
+    ],
+    reaction: "Plissées ? Des couches plissées ? … J'allais justement le dire." }
+];
+
+// Fiches du carnet de fouilles. « si » = drapeau qui débloque la fiche.
+const CARNET = [
+  { id: "N01", si: "n01_reussi", titre: "Fiche N01 : fossile et fossilisation", bulles: [
+    { qui: "carnet", ref: "N01", provisoire: true,
+      texte: "Un fossile est un reste (os, coquille, dent) ou une trace (empreinte, terrier) d'un être vivant, conservé dans une roche.",
+      simple: "Un fossile, c'est ce qui reste d'un être vivant très ancien : un os, une coquille, ou même une trace." },
+    { qui: "carnet", ref: "N01", provisoire: true,
+      texte: "La fossilisation est rare. L'organisme doit être recouvert rapidement par des sédiments.",
+      simple: "C'est rare. Il faut qu'il soit vite couvert de boue ou de sable." },
+    { qui: "carnet", ref: "N01", provisoire: true,
+      texte: "Les parties molles se décomposent. Les parties dures sont peu à peu remplacées ou imprégnées par des minéraux apportés par l'eau.",
+      simple: "Ensuite, des minéraux apportés par l'eau remplacent petit à petit les parties dures, comme les os." },
+    { qui: "carnet", ref: "N01", provisoire: true,
+      texte: "Idée reçue : « Tous les êtres vivants deviennent des fossiles. » Faux : c'est très rare.",
+      simple: "Faux : « tout devient fossile ». C'est très rare." },
+    { qui: "carnet", ref: "N01", provisoire: true,
+      texte: "Idée reçue : « C'est la pression qui transforme les os en pierre. » Faux : c'est surtout l'eau chargée de minéraux.",
+      simple: "Faux : « c'est la pression ». C'est surtout l'eau, avec ses minéraux." },
+    { qui: "carnet", ref: "N01", provisoire: true, texte: "La paléontologie est la science qui étudie les fossiles." }
+  ] },
+  { id: "N02", si: "n02_reussi", titre: "Fiche N02 : l'ordre des couches", bulles: [
+    { qui: "carnet", ref: "N02", provisoire: true,
+      texte: "Les sédiments se déposent en couches successives. Dans une série qui n'a pas été bouleversée, une couche est plus ancienne que celle qui la recouvre.",
+      simple: "Les couches de roche s'empilent comme des feuilles sur une pile. La couche du bas est la plus vieille." },
+    { qui: "carnet", ref: "N02", provisoire: true,
+      texte: "Un fossile situé dans une couche plus basse est donc, en général, plus ancien.",
+      simple: "Un fossile plus bas dans les couches est, en général, plus vieux." },
+    { qui: "carnet", ref: "N02", provisoire: true,
+      texte: "Idée reçue : « Plus un fossile est profond en mètres, plus il est vieux, partout. » Faux : seul l'ordre des couches compte, et les couches peuvent avoir été plissées.",
+      simple: "Faux : « plus c'est profond, plus c'est vieux, partout ». Seul l'ordre des couches compte." }
+  ] },
+  { id: "indice1", si: "plaque_vue", titre: "Indice 1 : la plaque gravée", bulles: [
+    { qui: "carnet", texte: "Trouvée dans la couche du haut de la carrière : la plus récente." },
+    { qui: "carnet", texte: "Ni roche, ni fossile : un objet fabriqué, couvert de signes gravés." },
+    { qui: "carnet", texte: "Question : qui étaient les Humains, et pourquoi ont-ils disparu ?" }
+  ] }
+];
+
+// Coquilles gagnées (points). Les énigmes rapportent le plus.
+const GAINS = {
+  enigme: 10,          // énigme réussie
+  sansIndice: 5,       // bonus si aucun indice n'a été demandé
+  debat: 5,            // débat gagné contre Gloubert
+  // Décor : au niveau n d'un talent, 70 % de chances de gagner n coquilles,
+  // 30 % de chances d'en gagner n + 1.
+  chanceGrand: 0.3
+};
+// Bouderie : 8 s la première fois, puis 16 s, puis 32 s (maximum)
+const BOUDERIE = [8, 16, 32];
+
+// Talents du bâton (arbre version A, 3 niveaux). Le niveau 1 est offert.
+const TALENTS = [
+  { id: "arbre",  nom: "Secouer les arbres",   prix: [0, 30, 60] },
+  { id: "rocher", nom: "Déplacer les rochers", prix: [0, 30, 60] },
+  { id: "pot",    nom: "Briser les poteries",  prix: [0, 30, 60] }
+];
+
+// Apparences du héros (magasin). prix: 0 = offert dès le début.
+// cat : casquette, chapeau, accessoire, sac, couleur.
+const APPARENCES = [
+  { id: "casq_verte",  cat: "casquette", nom: "Casquette verte",  prix: 0,  desc: "Celle du premier jour." },
+  { id: "casq_rouge",  cat: "casquette", nom: "Casquette rouge",  prix: 15, desc: "Pour se voir de loin." },
+  { id: "casq_bleue",  cat: "casquette", nom: "Casquette bleue",  prix: 15, desc: "Couleur de l'étang." },
+  { id: "casq_doree",  cat: "casquette", nom: "Casquette dorée",  prix: 60, desc: "Pour les grands fouilleurs." },
+  { id: "chap_beret",  cat: "chapeau", nom: "Béret de savant",     prix: 40,  desc: "Très sérieux." },
+  { id: "chap_nautile",cat: "chapeau", nom: "Coquille de nautile", prix: 80,  desc: "Comme Vieux Nautile !" },
+  { id: "chap_couronne",cat: "chapeau", nom: "Couronne de coquilles", prix: 120, desc: "Rien que ça." },
+  { id: "acc_lunettes",cat: "accessoire", nom: "Lunettes de fouille", prix: 30, desc: "Contre la poussière." },
+  { id: "acc_fleur",   cat: "accessoire", nom: "Fleur des marais",    prix: 10, desc: "Elle sent bon la vase." },
+  { id: "sac_cuir",    cat: "sac", nom: "Sac en cuir",  prix: 0,  desc: "Le sac de départ." },
+  { id: "sac_bleu",    cat: "sac", nom: "Sac bleu",     prix: 25, desc: "Solide et léger." },
+  { id: "sac_lavande", cat: "sac", nom: "Sac lavande",  prix: 25, desc: "Chic pour une fouille." },
+  { id: "coul_corail", cat: "couleur", nom: "Corail",       prix: 0,   desc: "Ta couleur de naissance." },
+  { id: "coul_turquoise", cat: "couleur", nom: "Turquoise", prix: 50,  desc: "Les céphalides changent de couleur !" },
+  { id: "coul_lavande",cat: "couleur", nom: "Lavande",      prix: 50,  desc: "Doux et mystérieux." },
+  { id: "coul_algue",  cat: "couleur", nom: "Vert d'algue", prix: 50,  desc: "Parfait pour se cacher." },
+  { id: "coul_or",     cat: "couleur", nom: "Or nacré",     prix: 100, desc: "Le plus brillant du royaume." }
+];
+const ONGLETS_MAGASIN = [
+  { cat: "casquette", nom: "Casquettes" }, { cat: "chapeau", nom: "Chapeaux" },
+  { cat: "accessoire", nom: "Accessoires" }, { cat: "sac", nom: "Sacs" },
+  { cat: "couleur", nom: "Couleurs" }, { cat: "talents", nom: "Talents" }
+];
 
 // Carte : la carrière de Tentacule-sur-Roche (40 × 24 tuiles de 16 px).
 //  .  herbe        ,  herbe fleurie   =  chemin     ~  eau      s  sable
@@ -436,11 +666,26 @@ const OBJETS_CARTE = [
   { id: "pancarte",  sprite: "pancarte",  tx: 19, ty: 18 },
   { id: "nautile",   sprite: "nautile",   tx: 19, ty: 13, dir: "bas",
     ensuite: { si: "nautile_parle", tx: 21, ty: 14, dir: "gauche" } },
-  { id: "kroa",      sprite: "kroa",      tx: 18, ty: 9 },
+  { id: "kroa",      sprite: "kroa",      tx: 18, ty: 9,
+    ensuite: { si: "partie1_finie", tx: 24, ty: 7 } },
   { id: "coquille",  sprite: "coquille",  tx: 8,  ty: 7,  trouvaille: true },
   { id: "empreinte", sprite: "empreinte", tx: 14, ty: 11, trouvaille: true },
   { id: "dent",      sprite: "dent",      tx: 28, ty: 7,  trouvaille: true },
-  { id: "gloubert",  sprite: "gloubert",  tx: 31, ty: 10, dir: "gauche", absentSi: "gloubert_refute" }
+  { id: "gloubert",  sprite: "gloubert",  tx: 31, ty: 10, dir: "gauche", absentSi: "gloubert_refute" },
+  // Partie 2 : Gloubert revient près de la falaise, puis la plaque apparaît
+  { id: "gloubert2", sprite: "gloubert",  tx: 31, ty: 7, dir: "gauche", presentSi: "n02_reussi", absentSi: "gloubert2_refute" },
+  { id: "plaque",    sprite: "plaque",    tx: 26, ty: 7, presentSi: "gloubert2_refute" },
+  // Décor à frapper avec le bâton (chaque objet ne rapporte qu'une fois)
+  { id: "arbre1",  sprite: "arbre_c", decor: "arbre", tx: 8,  ty: 15 },
+  { id: "arbre2",  sprite: "arbre_c", decor: "arbre", tx: 15, ty: 16 },
+  { id: "arbre3",  sprite: "arbre_c", decor: "arbre", tx: 24, ty: 19 },
+  { id: "arbre4",  sprite: "arbre_c", decor: "arbre", tx: 37, ty: 17 },
+  { id: "rocher1", sprite: "rocher",  decor: "rocher", tx: 7,  ty: 19 },
+  { id: "rocher2", sprite: "rocher",  decor: "rocher", tx: 27, ty: 16 },
+  { id: "rocher3", sprite: "rocher",  decor: "rocher", tx: 30, ty: 8 },
+  { id: "pot1",    sprite: "pot",     decor: "pot", tx: 5,  ty: 10 },
+  { id: "pot2",    sprite: "pot",     decor: "pot", tx: 35, ty: 9 },
+  { id: "pot3",    sprite: "pot",     decor: "pot", tx: 22, ty: 21 }
 ];
 
 // Emplacements pour les images fournies par l'enseignant·e (PNG en base64).
@@ -455,6 +700,7 @@ const IMAGES_FOURNIES = {
   nautile: "",
   gloubert: "",
   kroa: "",
+  plaque: "",
   pancarte: "",
   coquille: "",
   empreinte: "",
@@ -489,6 +735,14 @@ const etat = {
   pnj: [],
   dialogue: null,
   enigme: null,         // énigme en cours (voir ENIGME_N01)
+  magasin: null,        // magasin ouvert
+  coquilles: 0,         // points coquilles
+  achats: {},           // apparences achetées (id: true)
+  equipe: {},           // apparence portée, par catégorie (casquette: "casq_rouge"…)
+  talents: {},          // niveau de chaque talent (arbre: 2…)
+  boude: {},            // personnage: image de fin de bouderie
+  nbCoups: 0,           // coups donnés aux personnages dans ce chapitre
+  effets: [],           // petites animations (coquilles, éclats)
   debat: null,          // débat en cours avec Gloubert
   menus: [],
   modale: false,
@@ -520,10 +774,11 @@ function libre(x, y) {
 // Place les personnages et objets selon l'avancement (drapeaux)
 function initialiserCarte() {
   const D = etat.drapeaux;
-  etat.pnj = OBJETS_CARTE.filter(o => !(o.absentSi && D[o.absentSi])).map(o => {
+  etat.pnj = OBJETS_CARTE.filter(o => !(o.absentSi && D[o.absentSi]) && !(o.presentSi && !D[o.presentSi])
+      && !(o.decor === "pot" && D["dec_" + o.id])).map(o => {
     const pos = (o.ensuite && D[o.ensuite.si]) ? o.ensuite : o;
     const dir = pos.dir || o.dir || "bas";
-    return { id: o.id, sprite: o.sprite, trouvaille: !!o.trouvaille,
+    return { id: o.id, sprite: o.sprite, trouvaille: !!o.trouvaille, decor: o.decor || null,
       x: pos.tx * TUILE + 8, y: pos.ty * TUILE + 13, dir, dirBase: dir };
   });
 }
@@ -554,6 +809,8 @@ function maj() {
   const listeAppuis = fileAppuis.splice(0), appuis = new Set(listeAppuis); appuis.liste = listeAppuis;
   const taps = fileTaps.splice(0);
   etat.toasts = etat.toasts.filter(t => --t.duree > 0);
+  etat.effets = etat.effets.filter(e => ++e.t < e.duree);
+  for (const p of etat.pnj) if (p.secoue > 0) p.secoue--;
   if (etat.indicSauve > 0) etat.indicSauve--;
   if (etat.modale || etat.pause) return;
 
@@ -569,13 +826,19 @@ function maj() {
   if (etat.ecran !== "jeu") return;
   if (etat.dialogue) { majDialogue(appuis, taps); return; }
   if (etat.enigme) { majEnigme(appuis, taps); return; }
+  if (etat.magasin) { majMagasin(appuis, taps); return; }
 
   if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
   if (appuis.has("A")) {
     const c = cibleDevant();
     if (c) { interagir(c); return; }
   }
-  if (appuis.has("B")) toast(TEXTES.carnetBientot);
+  if (appuis.has("carnet")) { ouvrirCarnet(); return; }
+  if (etat.heros.coup > 0) { majCoup(); return; }
+  if (appuis.has("B")) {
+    if (etat.drapeaux.baton) { etat.heros.coup = 16; etat.heros.bouge = false; Son.effet("menu"); return; }
+    ouvrirCarnet(); return;
+  }
 
   // Déplacement
   const h = etat.heros, d = directionEntree();
@@ -624,6 +887,11 @@ function cibleObjectif() {
   if (!D.n01_reussi) return "kroa";
   if (!D.gloubert_refute) return "gloubert";
   if (!D.partie1_finie) return "nautile";
+  if (!D.premier_coup) return null;
+  if (!D.n02_reussi) return "kroa";
+  if (!D.gloubert2_refute) return "gloubert2";
+  if (!D.plaque_vue) return "plaque";
+  if (!D.prologue_fini) return "nautile";
   return null;
 }
 
@@ -643,15 +911,21 @@ function interagir(p) {
     if (ensuite) ensuite();
   };
   if (p.trouvaille) { ouvrirDialogue("trouvaille_" + p.id, finir("vu_" + p.id)); return; }
+  if (p.decor) { toast(D["dec_" + p.id] ? TEXTES.dejaVide : TEXTES.decorA[p.decor], 150); p.dir = p.dirBase; return; }
+  if (boudeur(p)) return;
   switch (p.id) {
     case "pancarte": ouvrirDialogue("pancarte", finir("pancarte_lue")); break;
     case "nautile":
       if (!D.nautile_parle) ouvrirDialogue("nautile_accueil", finir("nautile_parle"));
-      else if (D.gloubert_refute) {
-        const premiereFois = !D.partie1_finie;
-        ouvrirDialogue("nautile_fin", finir("partie1_finie", () => { if (premiereFois) { toast(TEXTES.finPartie1, 420); Son.effet("sauve"); } }));
+      else if (!D.gloubert_refute) ouvrirDialogue("nautile_rappel", finir());
+      else if (!D.baton) {
+        ouvrirDialogue("nautile_baton", () => { D.baton = true; finir("partie1_finie", () => { toast("Tu as reçu le bâton de Vieux Nautile !", 300); Son.effet("sauve"); })(); });
       }
-      else ouvrirDialogue("nautile_rappel", finir());
+      else if (D.plaque_vue && !D.prologue_fini) {
+        ouvrirDialogue("nautile_plaque", finir("prologue_fini", () => { toast("Nouvel indice dans le carnet !", 300); Son.effet("sauve"); }));
+      }
+      else if (D.prologue_fini) ouvrirDialogue("nautile_fin_prologue", finir());
+      else ouvrirDialogue("nautile_rappel2", finir());
       break;
     case "kroa":
       if (!D.kroa_parle) ouvrirDialogue("kroa_accueil", finir("kroa_parle"));
@@ -660,11 +934,18 @@ function interagir(p) {
         ouvrirDialogue(D.enigme_vue ? "kroa_reprise" : "kroa_avant_enigme", finir("enigme_vue", () => lancerEnigme(ENIGME_N01)));
       }
       else if (!D.gloubert_refute) ouvrirDialogue("kroa_apres_enigme", finir());
-      else ouvrirDialogue("kroa_fin", finir());
+      else if (!D.partie1_finie) ouvrirDialogue("kroa_fin", finir());
+      else if (!D.n02_reussi) {
+        ouvrirDialogue(D.enigme2_vue ? "kroa_reprise" : "kroa_falaise", finir("enigme2_vue", () => lancerEnigme(ENIGME_N02)));
+      }
+      else if (!D.gloubert2_refute) ouvrirDialogue("kroa_apres_n02", finir());
+      else ouvrirDialogue("kroa_apres_plaque", finir());
       break;
+    case "plaque": ouvrirDialogue("plaque_etrange", finir("plaque_vue")); break;
+    case "gloubert2": lancerDebat(p, DEBAT_N02, "gloubert2_intro", "gloubert2_fin", "gloubert2_refute"); break;
     case "gloubert":
       if (!D.n01_reussi) ouvrirDialogue("gloubert_occupe", finir());
-      else lancerDebat(p);
+      else lancerDebat(p, DEBAT_N01, "gloubert_intro", "gloubert_fin", "gloubert_refute");
       break;
   }
 }
@@ -686,7 +967,7 @@ function majEnigme(appuis, taps) {
   if (e.tSecousse > 0) e.tSecousse--;
   if (e.fin > 0) { if (--e.fin === 0) terminerEnigme(); return; }
   if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
-  if (appuis.has("B")) { ouvrirDialogue(def.indice); return; }
+  if (appuis.has("B")) { e.indice = true; ouvrirDialogue(def.indice); return; }
   for (const a of appuis.liste || []) {
     const pas = a === "haut" ? -1 : a === "bas" ? 1 : 0;
     if (!pas) continue;
@@ -696,7 +977,7 @@ function majEnigme(appuis, taps) {
   }
   let choisi = appuis.has("A") ? e.sel : -1;
   for (const t of taps) {
-    if (e.rectIndice && dans(t, e.rectIndice)) { ouvrirDialogue(def.indice); return; }
+    if (e.rectIndice && dans(t, e.rectIndice)) { e.indice = true; ouvrirDialogue(def.indice); return; }
     for (const r of e.rects) if (dans(t, r) && carteLibre(r.rang)) { e.sel = r.rang; choisi = r.rang; }
   }
   if (choisi >= 0 && carteLibre(choisi)) choisirCarte(choisi);
@@ -715,8 +996,9 @@ function choisirCarte(rang) {
   }
 }
 function terminerEnigme() {
-  const def = etat.enigme.def;
+  const def = etat.enigme.def, sansIndice = !etat.enigme.indice;
   etat.enigme = null;
+  if (!etat.drapeaux[def.drapeau]) gagner(GAINS.enigme + (sansIndice ? GAINS.sansIndice : 0), null, sansIndice ? " (bonus sans indice !)" : "");
   etat.drapeaux[def.drapeau] = true;
   sauverEtIndiquer();
   ouvrirDialogue(def.reussite, () => { initialiserCarte(); sauverEtIndiquer(); });
@@ -726,12 +1008,12 @@ function quitterEnigme() {
 }
 
 /* ---------- Débat avec Gloubert : choisir la bonne réponse ---------- */
-function lancerDebat(p) {
-  etat.debat = { i: 0, pnj: p };
-  ouvrirDialogue("gloubert_intro", poserQuestion);
+function lancerDebat(p, questions, intro, fin, drapeau) {
+  etat.debat = { i: 0, pnj: p, questions, fin, drapeau };
+  ouvrirDialogue(intro, poserQuestion);
 }
 function poserQuestion() {
-  const q = DEBAT_N01[etat.debat.i];
+  const q = etat.debat.questions[etat.debat.i];
   ouvrirDialogue([{ qui: "gloubert", texte: q.gloubert }], () => ouvrirChoix(q));
 }
 function ouvrirChoix(q) {
@@ -754,10 +1036,11 @@ function questionSuivante() {
   const d = etat.debat;
   if (!d) return;
   d.i++;
-  if (d.i < DEBAT_N01.length) { poserQuestion(); return; }
+  if (d.i < d.questions.length) { poserQuestion(); return; }
   etat.debat = null;
-  ouvrirDialogue("gloubert_fin", () => {
-    etat.drapeaux.gloubert_refute = true;
+  ouvrirDialogue(d.fin, () => {
+    if (!etat.drapeaux[d.drapeau]) gagner(GAINS.debat, null, "");
+    etat.drapeaux[d.drapeau] = true;
     initialiserCarte();          // Gloubert s'en va
     sauverEtIndiquer();
   });
@@ -772,7 +1055,7 @@ function typographier(s) {
 function nomsBoutons(s) {
   return s.replace(/\{A\}/g, Commandes.tactile ? "A" : "Espace").replace(/\{B\}/g, Commandes.tactile ? "B" : "X");
 }
-function remplir(s) { return typographier(nomsBoutons(s.replace(/\{prenom\}/g, etat.prenom || "…"))); }
+function remplir(s) { return typographier(nomsBoutons(s.replace(/\{prenom\}/g, etat.prenom || "…").replace(/\{s\}/g, etat.secondesBoude || ""))); }
 
 function ouvrirDialogue(id, fin) {
   const bulles = Array.isArray(id) ? id : DIALOGUES[id];
@@ -823,14 +1106,17 @@ function majDialogue(appuis, taps) {
 // Vérification au chargement : signale dans la console les bulles trop longues
 function verifierTextes() {
   const tous = Object.assign({}, DIALOGUES);
-  tous.enigme_indice = ENIGME_N01.indice;
-  tous.enigme_erreurs = ENIGME_N01.etapes.filter(e => e.erreur).map(e => ({ qui: "kroa", texte: e.erreur, simple: e.erreurSimple }));
-  DEBAT_N01.forEach((q, k) => {
+  for (const en of [ENIGME_N01, ENIGME_N02]) {
+    tous["indice_" + en.ref] = en.indice;
+    tous["erreurs_" + en.ref] = en.etapes.filter(e => e.erreur).map(e => ({ qui: "kroa", texte: e.erreur, simple: e.erreurSimple }));
+  }
+  CARNET.forEach(f => { tous["carnet_" + f.id] = f.bulles; });
+  DEBAT_N01.concat(DEBAT_N02).forEach((q, k) => {
     tous["debat_" + k] = [{ qui: "gloubert", texte: q.gloubert }, { qui: "gloubert", texte: q.reaction }]
       .concat(q.choix.map(c => ({ qui: "kroa", texte: c.retour, simple: c.retourSimple })));
     q.choix.forEach(c => { if (mesurer(typographier(c.texte)) > LARGEUR - 40) console.warn("Réponse trop longue : " + c.texte); });
   });
-  ENIGME_N01.etapes.forEach(e => {
+  ENIGME_N01.etapes.concat(ENIGME_N02.etapes).forEach(e => {
     if (couperLignes(typographier(e.texte), 336).length > 1) console.warn("Carte d'énigme sur 2 lignes : " + e.texte);
   });
   for (const id in tous) tous[id].forEach((b, i) => {
@@ -1226,10 +1512,12 @@ function construireSprites() {
   SPRITES.coquille = spriteCoquille();
   SPRITES.empreinte = spriteEmpreinte();
   SPRITES.dent = spriteDent();
+  SPRITES.rocher = spriteRocher();
+  SPRITES.pot = spritePot();
   SPRITES.kroa = plancheKroa();
   SPRITES.plaque = spritePlaque();
   SPRITES.arbre = spriteArbre();
-  construirePortraits();
+  majApparence();
   // Images fournies par l'enseignant·e : elles remplacent le dessin du code
   for (const cle in IMAGES_FOURNIES) {
     const src = IMAGES_FOURNIES[cle];
@@ -1250,7 +1538,8 @@ function construirePortraits() {
     pancarte: portrait(SPRITES.pancarte, 0, 0, 16, 16),
     coquille: portrait(SPRITES.coquille, 0, 0, 16, 16),
     empreinte: portrait(SPRITES.empreinte, 0, 0, 16, 16),
-    dent: portrait(SPRITES.dent, 0, 0, 16, 16)
+    dent: portrait(SPRITES.dent, 0, 0, 16, 16),
+    carnet: portraitCarnet()
   };
 }
 
@@ -1392,7 +1681,7 @@ function rendu() {
     case "demarrage": rendreTitre(true); break;
     case "titre": rendreTitre(false); break;
     case "intro": rendreIntro(); break;
-    case "jeu": rendreMonde(); if (etat.enigme) rendreEnigme(); if (etat.dialogue) rendreDialogue(); break;
+    case "jeu": rendreMonde(); if (etat.enigme) rendreEnigme(); if (etat.magasin) rendreMagasin(); if (etat.dialogue) rendreDialogue(); break;
   }
   if (etat.menus.length) rendreMenu();
   rendreToasts();
@@ -1430,7 +1719,13 @@ function rendreMonde() {
   for (const o of liste) o.dessin();
   // Petites étoiles au-dessus des trouvailles pas encore examinées, et « ! »
   // au-dessus du personnage à aller voir
-  const libreEcran = !etat.dialogue && !etat.menus.length && !etat.enigme;
+  const libreEcran = !etat.dialogue && !etat.menus.length && !etat.enigme && !etat.magasin;
+  // Fossiles visibles dans la falaise (décor de l'énigme N02)
+  for (const f of FOSSILES_FALAISE) {
+    if (f.cache && etat.drapeaux[f.cache]) continue;
+    dessinerIconeFossile(g, f.icone, f.tx * 16 + 2 - cx, f.ty * 16 + 2 - cy);
+  }
+  rendreEffets(cx, cy);
   const devant = libreEcran ? cibleDevant() : null;
   const cible = cibleObjectif();
   for (const p of etat.pnj) {
@@ -1467,6 +1762,12 @@ function rendreMonde() {
     g.globalAlpha = 0.8; rect(g, x, 2, w, 13, "#1a1c2c"); g.globalAlpha = 1;
     ecrire(g, s, x + 5, 1, "#ffcd75");
   }
+  // Compteur de coquilles (en bas à droite)
+  if (libreEcran && (etat.drapeaux.baton || etat.coquilles > 0)) {
+    const s = String(etat.coquilles), w = mesurer(s) + 18, x = LARGEUR - w - 4 - (R.fps ? 54 : 0);
+    rect(g, x, HAUTEUR - 16, w, 13, "#1a1c2c"); dessinerCoquille(g, x + 3, HAUTEUR - 13);
+    ecrire(g, s, x + 13, HAUTEUR - 18, "#ffcd75");
+  }
   // Petit indicateur de sauvegarde automatique (en bas à gauche)
   if (etat.indicSauve > 0) {
     const s = "Sauvegardé";
@@ -1481,7 +1782,10 @@ function dessinerHeros() {
   const h = etat.heros, x = Math.round(h.x - camera.x), y = Math.round(h.y - camera.y);
   const f = h.bouge ? [1, 0, 2, 0][Math.floor(h.anim / 8) % 4] : 0;
   ombre(x, y);
+  const baton = h.coup > 0 ? () => dessinerBaton(x, y, h.dir, h.coup) : null;
+  if (baton && h.dir === "haut") baton();
   g.drawImage(SPRITES.heros, f * 16, DIRS.indexOf(h.dir) * 24, 16, 24, x - 8, y - 23, 16, 24);
+  if (baton && h.dir !== "haut") baton();
 }
 function dessinerPnj(p) {
   const x = Math.round(p.x - camera.x), y = Math.round(p.y - camera.y);
@@ -1494,8 +1798,13 @@ function dessinerPnj(p) {
     const cligne = (etat.t % 200) < 8 ? 1 : 0;
     const saut = (etat.t % 300) > 280 ? -1 : 0;
     g.drawImage(SPRITES.kroa, cligne * 16, 0, 16, 16, x - 8, y - 15 + saut, 16, 16);
+  } else if (p.decor === "arbre") {
+    const dx = p.secoue > 0 ? Math.round(Math.sin(p.secoue * 1.6) * 1.5) : 0;
+    ombre(x, y); g.drawImage(SPRITES.arbre, x - 8 + dx, y - 21);
+    if (!etat.drapeaux["dec_" + p.id]) for (const [a, b2] of [[-3, -16], [2, -12], [4, -18]]) { pix(g, x + a + dx, y + b2, "#ffcd75"); pix(g, x + a + dx, y + b2 + 1, "#b86f50"); }
   } else if (SPRITES[p.sprite]) {
-    g.drawImage(SPRITES[p.sprite], x - 8, y - 15);
+    const dx = p.secoue > 0 ? Math.round(Math.sin(p.secoue * 1.6) * 1.5) : 0;
+    g.drawImage(SPRITES[p.sprite], x - 8 + dx, y - 15);
   }
 }
 
@@ -1548,6 +1857,367 @@ function rendreDialogue() {
   }
 }
 
+/* ---------- Fossiles dessinés dans la falaise (énigme N02) ---------- */
+// Une couche par rangée : rangée 1 = couche du haut (la plus récente).
+const FOSSILES_FALAISE = [
+  { icone: "plaque",   tx: 25, ty: 1, cache: "gloubert2_refute" },
+  { icone: "feuille",  tx: 22, ty: 2 },
+  { icone: "coquille", tx: 26, ty: 3 },
+  { icone: "poisson",  tx: 23, ty: 5 }
+];
+const COUCHES_SCHEMA = [
+  { coul: "#d9c9a3", trait: "#e8c170", icone: "plaque" },
+  { coul: "#b86f50", trait: "#c28569", icone: "feuille" },
+  { coul: "#94b0c2", trait: "#566c86", icone: "coquille" },
+  { coul: "#7a4841", trait: "#8a5a44", icone: "poisson" }
+];
+// Petites icônes 12 × 12
+function dessinerIconeFossile(c, type, x, y) {
+  const o = "#1a1c2c";
+  if (type === "poisson") {
+    ellipse(c, x + 5, y + 6, 5, 3, o); ellipse(c, x + 5, y + 6, 4, 2, "#f4f4f4");
+    rect(c, x + 9, y + 3, 1, 7, o); rect(c, x + 10, y + 2, 2, 9, o); rect(c, x + 10, y + 3, 1, 7, "#f4f4f4");
+    for (const xx of [3, 5, 7]) rect(c, x + xx, y + 5, 1, 3, "#94b0c2");
+    pix(c, x + 2, y + 5, o);
+  } else if (type === "coquille") {
+    ellipse(c, x + 6, y + 6, 5.5, 5, o); ellipse(c, x + 6, y + 6, 4.5, 4, "#d9c9a3");
+    for (const [a, b2] of [[6, 6], [7, 6], [7, 5], [6, 4], [5, 4], [4, 5], [4, 6], [4, 7], [5, 8], [6, 8], [7, 8], [8, 7], [9, 6]]) pix(c, x + a, y + b2, "#8a5a44");
+  } else if (type === "feuille") {
+    ellipse(c, x + 6, y + 6, 4, 6, o); ellipse(c, x + 6, y + 6, 3, 5, "#2d6a3e");
+    rect(c, x + 6, y + 2, 1, 9, "#a7f070"); pix(c, x + 5, y + 5, "#a7f070"); pix(c, x + 7, y + 7, "#a7f070");
+  } else if (type === "plaque") {
+    rect(c, x + 1, y + 1, 10, 10, o); rect(c, x + 2, y + 2, 8, 8, "#f4f4f4");
+    for (const yy of [3, 5, 7]) for (let xx = 3; xx <= 8; xx++) if (hasard(xx, yy, 5) > 0.35) pix(c, x + xx, y + yy, "#5d275d");
+  }
+}
+// Dessin de la falaise en coupe, à droite des cartes de l'énigme N02
+function dessinerSchemaCouches(x, y) {
+  const w = 116, hc = 24;
+  rect(g, x - 1, y - 1, w + 2, 4 + hc * 4 + 2, "#f4f4f4");
+  rect(g, x, y, w, 4, "#38b764");
+  COUCHES_SCHEMA.forEach((k, i) => {
+    const yy = y + 4 + i * hc;
+    rect(g, x, yy, w, hc, k.coul); rect(g, x, yy + hc - 2, w, 1, k.trait);
+    for (let xx = 0; xx < w; xx += 9) if (hasard(xx, i, 7) < 0.4) rect(g, x + xx, yy + 4 + Math.floor(hasard(xx, i, 8) * 14), 3, 1, k.trait);
+    dessinerIconeFossile(g, k.icone, x + 20 + i * 22, yy + 6);
+  });
+  ecrireCentre(g, typographier("La falaise"), x + w / 2, y + 4 + hc * 4 + 1, "#94b0c2");
+}
+
+/* ---------- Coquilles (points) ---------- */
+function dessinerCoquille(c, x, y) {
+  ellipse(c, x + 3.5, y + 4, 3.5, 3, "#1a1c2c"); ellipse(c, x + 3.5, y + 4, 2.6, 2.2, "#ffcd75");
+  rect(c, x + 2, y + 1, 3, 1, "#ffcd75"); pix(c, x + 3, y + 4, "#b86f50"); pix(c, x + 2, y + 3, "#b86f50"); pix(c, x + 4, y + 3, "#b86f50");
+}
+// Ajoute des coquilles, avec une petite animation au-dessus de p (ou du héros)
+function gagner(n, p, suffixe) {
+  if (n <= 0) return;
+  etat.coquilles += n;
+  const s = p || etat.heros;
+  etat.effets.push({ type: "gain", x: s.x, y: s.y - 24, texte: "+" + n, t: 0, duree: 70 });
+  toast("+" + n + " " + (n > 1 ? TEXTES.coquilles : TEXTES.coquille) + (suffixe || ""), 150);
+  Son.effet("coquille");
+}
+function rendreEffets(cx, cy) {
+  for (const e of etat.effets) {
+    const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
+    if (e.type === "gain") {
+      const yy = y - Math.min(14, e.t / 3);
+      if (e.t > 50 && Math.floor(e.t / 3) % 2) continue;
+      const w = mesurer(e.texte) + 12;
+      rect(g, x - w / 2 - 1, yy - 1, w + 2, 13, "#1a1c2c");
+      dessinerCoquille(g, x - w / 2 + 1, yy + 2); ecrire(g, e.texte, x - w / 2 + 10, yy - 2, "#ffcd75");
+    } else if (e.type === "eclat") {
+      const r = 2 + Math.floor(e.t / 3), coul = e.t % 4 < 2 ? "#f4f4f4" : "#ffcd75";
+      for (const [a, b2] of [[r, 0], [-r, 0], [0, r], [0, -r]]) pix(g, x + a, y + b2, coul);
+    } else if (e.type === "debris") {
+      for (let i = 0; i < 6; i++) {
+        const ang = i * 1.05, d = e.t * 0.6;
+        rect(g, Math.round(x + Math.cos(ang) * d), Math.round(y + Math.sin(ang) * d * 0.6 - 4 + e.t * e.t * 0.02), 2, 2, i % 2 ? "#b86f50" : "#e8c170");
+      }
+    }
+  }
+}
+
+/* ---------- Coup de bâton ---------- */
+function dessinerBaton(x, y, dir, coup) {
+  const base = { bas: 90, haut: -90, gauche: 180, droite: 0 }[dir];
+  const sens = dir === "gauche" ? -1 : 1;
+  const ang = (base - 70 * sens + (16 - coup) / 16 * 140 * sens) * Math.PI / 180;
+  const ox = x, oy = y - 9;
+  for (let i = 3; i <= 13; i++) rect(g, Math.round(ox + Math.cos(ang) * i), Math.round(oy + Math.sin(ang) * i), 2, 2, i > 11 ? "#c28569" : "#8a5a44");
+}
+function majCoup() {
+  const h = etat.heros;
+  h.coup--;
+  if (h.coup !== 8) return;
+  const p = cibleDevant();
+  const v = { bas: [0, 1], haut: [0, -1], gauche: [-1, 0], droite: [1, 0] }[h.dir];
+  if (!p) { etat.effets.push({ type: "eclat", x: h.x + v[0] * 14, y: h.y - 8 + v[1] * 12, t: 0, duree: 10 }); return; }
+  frapper(p, v);
+}
+function frapper(p, v) {
+  const D = etat.drapeaux;
+  const eclat = () => { etat.effets.push({ type: "eclat", x: p.x, y: p.y - 8, t: 0, duree: 12 }); Son.effet("tok"); };
+  if (p.trouvaille || p.id === "plaque") { eclat(); ouvrirDialogue("pas_fossile"); return; }
+  if (p.decor) {
+    if (!D.premier_coup) D.premier_coup = true;
+    if (D["dec_" + p.id]) { eclat(); p.secoue = 8; return; }
+    D["dec_" + p.id] = true;
+    const niv = etat.talents[p.decor] || 1;
+    const n = Math.random() < GAINS.chanceGrand ? niv + 1 : niv;
+    if (p.decor === "arbre") p.secoue = 24;
+    if (p.decor === "rocher") {
+      const nx = p.x + v[0] * 16, ny = p.y + v[1] * 16, b = { x1: nx - 7, y1: ny - 7, x2: nx + 7, y2: ny + 1 };
+      const bloque = estSolide(b.x1, b.y1) || estSolide(b.x2, b.y1) || estSolide(b.x1, b.y2) || estSolide(b.x2, b.y2)
+        || etat.pnj.some(q => q !== p && chevauche(b, boitePnj(q))) || chevauche(b, boiteHeros(etat.heros.x, etat.heros.y));
+      const ax = p.x, ay = p.y;
+      if (!bloque) { p.x = nx; p.y = ny; } else p.secoue = 12;
+      gagner(n, { x: ax, y: ay + 8 });
+    } else if (p.decor === "pot") {
+      etat.effets.push({ type: "debris", x: p.x, y: p.y - 6, t: 0, duree: 30 });
+      etat.pnj = etat.pnj.filter(q => q !== p);
+      gagner(n, p);
+    } else gagner(n, p);
+    Son.effet("tok");
+    sauverEtIndiquer();
+    return;
+  }
+  if (CEPHALIDES[p.sprite] || p.sprite === "kroa") { bouder(p); return; }
+  eclat();
+}
+// Un personnage frappé boude : 8 s, puis 16 s, puis 32 s au maximum
+function bouder(p) {
+  const s = BOUDERIE[Math.min(etat.nbCoups, BOUDERIE.length - 1)];
+  etat.nbCoups++;
+  etat.boude[p.id] = etat.t + s * 60;
+  etat.secondesBoude = s;
+  Son.effet("erreur");
+  if (CEPHALIDES[p.sprite]) { const h = etat.heros; p.dir = { bas: "haut", haut: "bas", gauche: "droite", droite: "gauche" }[h.dir]; }
+  ouvrirDialogue("boude_" + (p.sprite === "gloubert" ? "gloubert" : p.id), () => { p.dir = p.dirBase; });
+}
+function boudeur(p) {
+  const fin = etat.boude[p.id];
+  if (!fin || fin <= etat.t) return false;
+  const nom = remplir(PERSONNAGES[p.sprite === "gloubert" ? "gloubert" : p.id].nom);
+  toast(TEXTES.boudeEncore.replace("{nom}", nom).replace("{s}", Math.ceil((fin - etat.t) / 60)), 120);
+  Son.effet("retour");
+  p.dir = p.dirBase;
+  return true;
+}
+
+/* ---------- Carnet de fouilles ---------- */
+function ouvrirCarnet() {
+  const fiches = CARNET.filter(f => etat.drapeaux[f.si]);
+  if (!fiches.length) { toast(TEXTES.carnetBientot, 200); return; }
+  ouvrirMenu({ titre: TEXTES.carnet, items: fiches.map(f => ({ txt: f.titre, action: () => { fermerMenus(); ouvrirDialogue(f.bulles); } }))
+    .concat([{ txt: "Fermer", action: fermerMenus }]) });
+}
+
+/* ---------- Apparence du héros ---------- */
+const RECOLORATIONS = {
+  casq_rouge: { "#38b764": "#b13e53", "#a7f070": "#ef7d57", "#2d6a3e": "#5d275d" },
+  casq_bleue: { "#38b764": "#3b5dc9", "#a7f070": "#41a6f6", "#2d6a3e": "#333c57" },
+  casq_doree: { "#38b764": "#e8c170", "#a7f070": "#f4f4f4", "#2d6a3e": "#b86f50" },
+  sac_bleu:    { "#8a5a44": "#3b5dc9", "#c28569": "#41a6f6", "#7a4841": "#333c57" },
+  sac_lavande: { "#8a5a44": "#5d275d", "#c28569": "#c9a3d9", "#7a4841": "#333c57" },
+  coul_turquoise: { "#ef7d57": "#41a6f6", "#b13e53": "#3b5dc9", "#ffcd75": "#73eff7" },
+  coul_lavande:   { "#ef7d57": "#c9a3d9", "#b13e53": "#5d275d", "#ffcd75": "#f4f4f4" },
+  coul_algue:     { "#ef7d57": "#a7f070", "#b13e53": "#257179", "#ffcd75": "#f4f4f4" },
+  coul_or:        { "#ef7d57": "#e8c170", "#b13e53": "#b86f50", "#ffcd75": "#f4f4f4" }
+};
+const DESSINS_APPARENCE = {
+  chap_beret: (k) => { rect(k, 2, 0, 12, 4, "#1a1c2c"); rect(k, 3, 1, 10, 2, "#5d275d"); rect(k, 4, 1, 4, 1, "#c9a3d9"); pix(k, 8, 0, "#5d275d"); },
+  chap_nautile: (k) => { ellipse(k, 8, 2.5, 6, 3, "#1a1c2c"); ellipse(k, 8, 2.5, 5, 2.2, "#d9c9a3"); for (const x of [5, 8, 11]) rect(k, x, 1, 1, 3, "#b86f50"); },
+  chap_couronne: (k) => { rect(k, 3, 1, 10, 3, "#1a1c2c"); rect(k, 4, 2, 8, 1, "#ffcd75"); for (const x of [4, 7, 10]) { rect(k, x, 0, 2, 2, "#ffcd75"); pix(k, x, 0, "#f4f4f4"); } },
+  acc_lunettes: (k, dir) => {
+    if (dir === "bas") { rect(k, 2, 9, 5, 1, "#1a1c2c"); rect(k, 9, 9, 5, 1, "#1a1c2c"); rect(k, 3, 9, 3, 3, "#73eff7"); rect(k, 10, 9, 3, 3, "#73eff7"); rect(k, 6, 10, 4, 1, "#1a1c2c"); }
+    else if (dir === "gauche") { rect(k, 1, 9, 5, 1, "#1a1c2c"); rect(k, 2, 9, 3, 3, "#73eff7"); rect(k, 5, 10, 4, 1, "#1a1c2c"); }
+  },
+  acc_fleur: (k) => { pix(k, 12, 1, "#c9a3d9"); pix(k, 11, 2, "#c9a3d9"); pix(k, 13, 2, "#c9a3d9"); pix(k, 12, 3, "#c9a3d9"); pix(k, 12, 2, "#ef7d57"); }
+};
+const cachePlanches = new Map();
+function hexa(d, i) { return "#" + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, "0")).join(""); }
+function plancheHeros(eq) {
+  const cle = JSON.stringify(eq);
+  if (cachePlanches.has(cle)) return cachePlanches.get(cle);
+  // Table de couleurs : chaque couleur d'origine est remplacée une seule fois
+  const peau = RECOLORATIONS[eq.couleur] || {};
+  const carte = Object.assign({}, RECOLORATIONS[eq.sac] || {}, peau);
+  if (eq.chapeau) {
+    const base = peau["#ef7d57"] || "#ef7d57", omb = peau["#b13e53"] || "#b13e53";
+    Object.assign(carte, { "#38b764": base, "#a7f070": base, "#2d6a3e": omb });
+  } else Object.assign(carte, RECOLORATIONS[eq.casquette] || {});
+  const pl = creerCanvas(48, 96), c = pl.getContext("2d");
+  for (let d = 0; d < 4; d++) for (let f = 0; f < 3; f++) {
+    const s = creerCanvas(16, 24), sc = s.getContext("2d", { willReadFrequently: true }), dir = DIRS[d], dd = dir === "droite" ? "gauche" : dir;
+    dessinerCephalide(sc, PALETTES.heros, dd, f, "heros");
+    const img = sc.getImageData(0, 0, 16, 24), px = img.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (!px[i + 3]) continue;
+      const n = carte[hexa(px, i)];
+      if (n) { px[i] = parseInt(n.slice(1, 3), 16); px[i + 1] = parseInt(n.slice(3, 5), 16); px[i + 2] = parseInt(n.slice(5, 7), 16); }
+    }
+    sc.putImageData(img, 0, 0);
+    ajouterContour(s, "#1a1c2c");
+    for (const cat of ["chapeau", "accessoire"]) if (DESSINS_APPARENCE[eq[cat]]) DESSINS_APPARENCE[eq[cat]](sc, dd);
+    if (dir === "droite") { c.save(); c.translate(f * 16 + 16, d * 24); c.scale(-1, 1); c.drawImage(s, 0, 0); c.restore(); }
+    else c.drawImage(s, f * 16, d * 24);
+  }
+  if (cachePlanches.size > 30) cachePlanches.clear();
+  cachePlanches.set(cle, pl);
+  return pl;
+}
+// Reconstruit le sprite du héros avec l'apparence portée
+function majApparence() {
+  if (IMAGES_FOURNIES.heros) return;       // image fournie par l'enseignant·e
+  SPRITES.heros = plancheHeros(etat.equipe);
+  construirePortraits();
+}
+function portraitCarnet() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  rect(c, 2, 2, 12, 12, "#8a5a44"); rect(c, 3, 3, 10, 10, "#d9c9a3"); rect(c, 7, 2, 2, 12, "#7a4841");
+  for (const y of [5, 7, 9]) { rect(c, 4, y, 2, 1, "#8a5a44"); rect(c, 10, y, 2, 1, "#8a5a44"); }
+  ajouterContour(s, "#1a1c2c");
+  return portrait(s, 0, 0, 16, 16);
+}
+function spriteRocher() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  ellipse(c, 8, 9, 7, 6, "#1a1c2c"); ellipse(c, 8, 9, 6, 5, "#566c86"); ellipse(c, 7, 8, 4.5, 3.6, "#94b0c2");
+  pix(c, 5, 6, "#f4f4f4"); pix(c, 6, 5, "#f4f4f4"); rect(c, 9, 9, 1, 3, "#333c57"); pix(c, 10, 8, "#333c57");
+  return s;
+}
+function spritePot() {
+  const s = creerCanvas(16, 16), c = s.getContext("2d");
+  ellipse(c, 8, 10, 6, 5.5, "#1a1c2c"); ellipse(c, 8, 10, 5, 4.5, "#b86f50");
+  rect(c, 5, 2, 6, 4, "#1a1c2c"); rect(c, 6, 3, 4, 3, "#b86f50"); rect(c, 4, 9, 8, 1, "#e8c170"); pix(c, 5, 8, "#ef7d57");
+  return s;
+}
+
+/* ---------- Magasin (Menu > Magasin) ---------- */
+function ouvrirMagasin() { etat.magasin = { onglet: 0, sel: 0 }; Son.effet("menu"); }
+function fermerMagasin() { etat.magasin = null; Son.effet("retour"); sauverEtIndiquer(); }
+function objetsOnglet() { const o = ONGLETS_MAGASIN[etat.magasin.onglet]; return o.cat === "talents" ? TALENTS : APPARENCES.filter(a => a.cat === o.cat); }
+function possede(a) { return a.prix === 0 || !!etat.achats[a.id]; }
+function porte(a) {
+  const e = etat.equipe[a.cat];
+  return e ? e === a.id : (a.prix === 0 && (a.cat === "casquette" || a.cat === "sac" || a.cat === "couleur"));
+}
+function libelleBouton() {
+  const m = etat.magasin, o = ONGLETS_MAGASIN[m.onglet], it = objetsOnglet()[m.sel];
+  if (o.cat === "talents") { const n = etat.talents[it.id] || 1; return n >= 3 ? "Niveau maximum" : "Passer au niveau " + (n + 1); }
+  if (!possede(it)) return "Acheter";
+  if (porte(it)) return (it.cat === "chapeau" || it.cat === "accessoire") ? "Retirer" : "Porté";
+  return "Porter";
+}
+function actionMagasin() {
+  const m = etat.magasin, o = ONGLETS_MAGASIN[m.onglet], it = objetsOnglet()[m.sel];
+  const payer = (prix) => {
+    if (etat.coquilles < prix) { toast(TEXTES.pasAssez, 120); Son.effet("erreur"); return false; }
+    etat.coquilles -= prix; Son.effet("sauve"); toast(TEXTES.achete, 120); return true;
+  };
+  if (o.cat === "talents") {
+    const n = etat.talents[it.id] || 1;
+    if (n >= 3) { Son.effet("retour"); return; }
+    if (payer(it.prix[n])) { etat.talents[it.id] = n + 1; sauverEtIndiquer(); }
+    return;
+  }
+  if (!possede(it)) { if (!payer(it.prix)) return; etat.achats[it.id] = true; etat.equipe[it.cat] = it.id; }
+  else if (porte(it)) { if (it.cat === "chapeau" || it.cat === "accessoire") delete etat.equipe[it.cat]; else return; Son.effet("ok"); }
+  else { etat.equipe[it.cat] = it.id; Son.effet("ok"); }
+  majApparence(); sauverEtIndiquer();
+}
+function majMagasin(appuis, taps) {
+  const m = etat.magasin;
+  if (appuis.has("menu") || appuis.has("B")) { fermerMagasin(); return; }
+  for (const a of appuis.liste || []) {
+    const n = objetsOnglet().length, no = ONGLETS_MAGASIN.length;
+    if (a === "gauche") m.sel = (m.sel + n - 1) % n;
+    if (a === "droite") m.sel = (m.sel + 1) % n;
+    if (a === "haut") { m.onglet = (m.onglet + no - 1) % no; m.sel = 0; }
+    if (a === "bas") { m.onglet = (m.onglet + 1) % no; m.sel = 0; }
+    if (a !== "A") Son.effet("blip");
+  }
+  if (appuis.has("A")) { actionMagasin(); return; }
+  for (const t of taps) {
+    if (m.rectFermer && dans(t, m.rectFermer)) { fermerMagasin(); return; }
+    if (m.rectBouton && dans(t, m.rectBouton)) { actionMagasin(); return; }
+    for (const r of m.rectsOnglets || []) if (dans(t, r)) { m.onglet = r.i; m.sel = 0; Son.effet("blip"); return; }
+    for (const r of m.rects || []) if (dans(t, r)) { m.sel = r.i; Son.effet("blip"); return; }
+  }
+}
+function bouton(x, y, w, txt, actif, coul) {
+  rect(g, x, y, w, 16, "#f4f4f4"); rect(g, x + 1, y + 1, w - 2, 14, actif ? (coul || "#38b764") : "#566c86");
+  ecrireCentre(g, typographier(txt), x + w / 2, y, actif ? "#1a1c2c" : "#f4f4f4");
+  return { x1: x - 2, y1: y - 3, x2: x + w + 2, y2: y + 19 };
+}
+function prixAffiche(x, y, prix, coul) { const s = String(prix); dessinerCoquille(g, x, y + 4); ecrire(g, s, x + 9, y, coul); return mesurer(s) + 9; }
+function rendreMagasin() {
+  const m = etat.magasin, o = ONGLETS_MAGASIN[m.onglet], items = objetsOnglet();
+  rect(g, 0, 0, LARGEUR, HAUTEUR, "#257179");
+  cadre(4, 4, LARGEUR - 8, HAUTEUR - 8);
+  ecrireCentre(g, typographier(TEXTES.magasin), LARGEUR / 2, 4, "#ffcd75");
+  { const s = String(etat.coquilles), w = mesurer(s) + 9; prixAffiche(340 - w, 4, etat.coquilles, "#ffcd75"); }
+  // Onglets
+  m.rectsOnglets = [];
+  let ox = 10;
+  ONGLETS_MAGASIN.forEach((on, i) => {
+    const t = typographier(on.nom), w = mesurer(t) + 8, act = i === m.onglet;
+    rect(g, ox, 20, w, 14, act ? "#ffcd75" : "#566c86"); rect(g, ox + 1, 21, w - 2, act ? 14 : 12, act ? "#5d275d" : "#333c57");
+    ecrire(g, t, ox + 4, 20, act ? "#ffcd75" : "#94b0c2");
+    m.rectsOnglets.push({ x1: ox, y1: 16, x2: ox + w, y2: 36, i });
+    ox += w + 3;
+  });
+  rect(g, 8, 35, LARGEUR - 16, 1, "#ffcd75");
+  m.rects = [];
+  if (o.cat === "talents") {
+    items.forEach((t, i) => {
+      const cx = 72 + i * 120, n = etat.talents[t.id] || 1, sel = i === m.sel;
+      ecrireCentre(g, typographier(t.nom), cx, 38, sel ? "#ffcd75" : "#f4f4f4");
+      for (let k = 0; k < 3; k++) {
+        const y = 54 + k * 30, acq = k < n, proch = k === n;
+        if (k) rect(g, cx - 1, y - 4, 3, 4, acq ? "#ffcd75" : "#566c86");
+        rect(g, cx - 52, y, 104, 26, acq ? "#ffcd75" : (proch && sel) ? "#f4f4f4" : "#566c86");
+        rect(g, cx - 51, y + 1, 102, 24, acq ? "#5d275d" : "#333c57");
+        ecrire(g, typographier("Niveau " + (k + 1)), cx - 47, y - 1, acq ? "#ffcd75" : "#f4f4f4");
+        ecrire(g, typographier((k + 1) + " à " + (k + 2) + " coquilles"), cx - 47, y + 11, "#94b0c2");
+        if (acq) ecrire(g, "OK", cx + 34, y - 1, "#a7f070");
+        else prixAffiche(cx + 22, y - 1, t.prix[k], proch ? "#ffcd75" : "#566c86");
+      }
+      m.rects.push({ x1: cx - 58, y1: 36, x2: cx + 58, y2: 146, i });
+    });
+    const t = items[m.sel], n = etat.talents[t.id] || 1;
+    m.rectBouton = bouton(12, 150, 230, n >= 3 ? "Niveau maximum" : typographier("Améliorer « " + t.nom + " »"), n < 3 && etat.coquilles >= t.prix[n]);
+    if (n < 3) prixAffiche(248, 150, t.prix[n], "#ffcd75");
+  } else {
+    items.forEach((a, i) => {
+      const bx = 12 + i * 48, by = 40, sel = i === m.sel;
+      rect(g, bx, by, 44, 66, sel ? "#ffcd75" : "#94b0c2"); rect(g, bx + 1, by + 1, 42, 64, sel ? "#5d275d" : "#333c57");
+      const pl = plancheHeros(Object.assign({}, etat.equipe, { [a.cat]: a.id }));
+      g.drawImage(pl, 0, a.cat === "sac" ? 24 : 0, 16, 24, bx + 6, by + 2, 32, 48);
+      if (porte(a)) ecrireCentre(g, typographier("porté"), bx + 22, by + 51, "#a7f070");
+      else if (possede(a)) ecrireCentre(g, typographier("à toi"), bx + 22, by + 51, "#94b0c2");
+      else { const w = mesurer(String(a.prix)) + 9; prixAffiche(bx + 22 - w / 2, by + 51, a.prix, a.prix > etat.coquilles ? "#ef7d57" : "#ffcd75"); }
+      m.rects.push({ x1: bx, y1: by, x2: bx + 44, y2: by + 66, i });
+    });
+    const a = items[m.sel];
+    ecrire(g, typographier(a.nom), 14, 110, "#ffcd75");
+    ecrire(g, typographier(a.desc), 14, 124, "#94b0c2");
+    const lab = libelleBouton();
+    m.rectBouton = bouton(14, 150, 100, lab, lab !== "Porté" && (possede(a) || etat.coquilles >= a.prix));
+    if (!possede(a)) prixAffiche(120, 150, a.prix, a.prix > etat.coquilles ? "#ef7d57" : "#ffcd75");
+    // Aperçu en grand (on essaie gratuitement)
+    cadre(256, 40, 116, 132, "#1a1c2c", "#566c86");
+    ecrireCentre(g, typographier("Aperçu"), 314, 41, "#94b0c2");
+    const pl = plancheHeros(Object.assign({}, etat.equipe, { [a.cat]: a.id }));
+    const dir = Math.floor(etat.t / 90) % 4;
+    g.drawImage(pl, 0, [0, 2, 1, 3][dir] * 24, 16, 24, 290, 64, 48, 72);
+  }
+  m.rectFermer = bouton(300, 184, 72, "Fermer", true, "#94b0c2");
+  const aide = Commandes.tactile ? "Touche un objet, puis le bouton" : "Flèches · Espace : valider · X : fermer";
+  ecrire(g, typographier(aide), 12, 184, "#94b0c2");
+}
+
 /* ---------- Écran de l'énigme ---------- */
 function rendreEnigme() {
   const e = etat.enigme, def = e.def, n = def.etapes.length;
@@ -1577,9 +2247,10 @@ function rendreEnigme() {
   let y = 76;
   def.ordreAffiche.forEach((num, rang) => {
     const et = def.etapes[num], libreC = num >= e.places;
-    const lignes = couperLignes(typographier(et.texte), 336), h = lignes.length * INTERLIGNE + 6;
+    const lc = def.schema ? 236 : LARGEUR - 24;
+    const lignes = couperLignes(typographier(et.texte), lc - 16), h = lignes.length * INTERLIGNE + 6;
     const dx = (rang === e.secousse && e.tSecousse > 0) ? Math.round(Math.sin(e.tSecousse * 1.3) * 3) : 0;
-    const x = 12 + dx, w = LARGEUR - 24, sel = libreC && rang === e.sel && !e.fin;
+    const x = 12 + dx, w = lc, sel = libreC && rang === e.sel && !e.fin;
     if (libreC) {
       rect(g, x, y, w, h, sel ? "#ffcd75" : "#94b0c2");
       rect(g, x + 1, y + 1, w - 2, h - 2, sel ? "#5d275d" : "#333c57");
@@ -1590,9 +2261,10 @@ function rendreEnigme() {
       const lab = "n° " + (num + 1);
       ecrire(g, lab, x + w - mesurer(lab) - 8, y + 1, "#38b764");
     }
-    e.rects.push({ x1: 12, y1: y - 1, x2: LARGEUR - 12, y2: y + h + 1, rang });
+    e.rects.push({ x1: 12, y1: y - 1, x2: 12 + lc, y2: y + h + 1, rang });
     y += h + 4;
   });
+  if (def.schema === "couches") dessinerSchemaCouches(256, 74);
   // Aide et bouton « Indice »
   const aide = typographier(Commandes.tactile ? TEXTES.enigmeAideTactile : TEXTES.enigmeAideClavier);
   ecrire(g, aide, 12, HAUTEUR - 24, "#94b0c2");
@@ -1679,7 +2351,8 @@ function rendreMenu() {
   m.visibles = items;
 }
 function rendreToasts() {
-  let y = (etat.enigme && etat.dialogue) ? 76 : 22;   // sous la bulle si elle est en haut
+  // Place des messages : sous la bulle (énigme), en bas (magasin, énigme)
+  let y = etat.magasin ? 168 : etat.enigme ? (etat.dialogue ? 76 : 186) : 22;
   for (const t of etat.toasts) {
     const s = typographier(t.texte), w = mesurer(s) + 12;
     g.globalAlpha = Math.min(1, t.duree / 20);
@@ -1732,6 +2405,7 @@ function installerCommandes() {
     if (e.repeat) return;
     if (e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter" || e.code === "KeyE") { fileAppuis.push("A"); e.preventDefault(); }
     else if (e.code === "KeyX" || e.code === "KeyB" || e.code === "Backspace") { fileAppuis.push("B"); e.preventDefault(); }
+    else if (e.code === "KeyC") { fileAppuis.push("carnet"); e.preventDefault(); }
     else if (e.code === "Escape") { fileAppuis.push("menu"); e.preventDefault(); }
   });
   window.addEventListener("keyup", e => { const dir = TOUCHES[e.code]; if (dir) Commandes.clavier[dir] = false; });
@@ -1826,7 +2500,7 @@ function basculerPleinEcran() {
    ===================================================================== */
 const CLE_SAUVEGARDE = "evo16_save_v1";
 const CLE_REGLAGES = "evo16_reglages_v1";
-const FORMAT_SAUVEGARDE = 1;          // à augmenter si le contenu de la sauvegarde change
+const FORMAT_SAUVEGARDE = 2;          // à augmenter si le contenu de la sauvegarde change
 const PREFIXE_CODE = "EVO16-";
 
 function testerStockage() {
@@ -1856,6 +2530,8 @@ function donneesPartie() {
     prenom: etat.prenom, carte: CARTE_ID,
     x: Math.round(h.x), y: Math.round(h.y), dir: h.dir,
     drapeaux: Object.assign({}, etat.drapeaux),
+    coquilles: etat.coquilles, achats: Object.assign({}, etat.achats),
+    equipe: Object.assign({}, etat.equipe), talents: Object.assign({}, etat.talents),
     date: new Date().toISOString()
   };
 }
@@ -1886,7 +2562,13 @@ function effacerPartie() { if (STOCKAGE_OK) try { localStorage.removeItem(CLE_SA
 
 // Mise à jour d'une ancienne sauvegarde vers le format actuel
 function migrerPartie(o) {
-  // Exemple pour plus tard : if (o.version === 1) { o.chapitre = 0; o.version = 2; }
+  // Version 1 (v0.6) → 2 : ajout des coquilles, achats et talents. Les
+  // énigmes déjà réussies sont payées.
+  if (o.version === 1) {
+    const D = o.drapeaux || {};
+    o.coquilles = (D.n01_reussi ? GAINS.enigme : 0) + (D.gloubert_refute ? GAINS.debat : 0);
+    o.achats = {}; o.equipe = {}; o.talents = {}; o.version = 2;
+  }
   return o;
 }
 function prenomValide(p) {
@@ -1910,10 +2592,19 @@ function validerPartie(o) {
   // La position n'est reprise que si la sauvegarde vient de la même carte
   if (o.carte === CARTE_ID && Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < CARTE_L && o.y < CARTE_H) { d.x = o.x; d.y = o.y; }
   if (o.drapeaux && typeof o.drapeaux === "object") for (const k in o.drapeaux) if (o.drapeaux[k] === true) d.drapeaux[k] = true;
+  d.coquilles = Number.isInteger(o.coquilles) && o.coquilles >= 0 && o.coquilles < 100000 ? o.coquilles : 0;
+  d.achats = {}; d.equipe = {}; d.talents = {};
+  const ids = new Set(APPARENCES.map(a => a.id));
+  if (o.achats && typeof o.achats === "object") for (const k in o.achats) if (ids.has(k) && o.achats[k] === true) d.achats[k] = true;
+  if (o.equipe && typeof o.equipe === "object") for (const k in o.equipe) { const a = APPARENCES.find(x => x.id === o.equipe[k]); if (a && a.cat === k) d.equipe[k] = a.id; }
+  if (o.talents && typeof o.talents === "object") for (const t of TALENTS) { const n = o.talents[t.id]; if (Number.isInteger(n) && n >= 1 && n <= 3) d.talents[t.id] = n; }
   return { ok: true, donnees: d };
 }
 function appliquerPartie(d) {
   etat.prenom = d.prenom; etat.drapeaux = d.drapeaux;
+  etat.coquilles = d.coquilles; etat.achats = d.achats; etat.equipe = d.equipe; etat.talents = d.talents;
+  etat.boude = {}; etat.nbCoups = 0; etat.effets = []; etat.magasin = null;
+  majApparence();
   initialiserCarte(); placerHerosDepart();
   if (d.x !== null && libre(d.x, d.y)) { etat.heros.x = d.x; etat.heros.y = d.y; }
   etat.heros.dir = d.dir;
@@ -2023,6 +2714,8 @@ const Son = {
       case "retour": this.note(587, t, 0.05, "square", 0.06, E); this.note(440, t + 0.05, 0.07, "square", 0.06, E); break;
       case "sauve":  [523, 659, 784, 1046].forEach((f, i) => this.note(f, t + i * 0.06, 0.08, "triangle", 0.12, E)); break;
       case "erreur": this.note(196, t, 0.18, "triangle", 0.15, E); break;
+      case "tok":    this.note(150, t, 0.06, "square", 0.08, E); this.note(110, t + 0.03, 0.05, "triangle", 0.1, E); break;
+      case "coquille": [988, 1319, 1568].forEach((f, i) => this.note(f, t + i * 0.05, 0.07, "square", 0.05, E)); break;
     }
   },
   demarrerMusique() {
@@ -2064,11 +2757,15 @@ function quitterDemarrage() {
 function nouvellePartie() {
   effacerPartie();
   etat.prenom = ""; etat.drapeaux = {}; etat.menus = []; etat.dialogue = null; etat.enigme = null; etat.debat = null;
+  etat.coquilles = 0; etat.achats = {}; etat.equipe = {}; etat.talents = {}; etat.boude = {}; etat.nbCoups = 0; etat.magasin = null;
+  majApparence();
   etat.ecran = "intro";
   majCommandesVisibles();
 }
 function commencerJeu(prenom) {
   etat.prenom = prenom; etat.drapeaux = {}; etat.enigme = null; etat.debat = null; etat.dialogue = null;
+  etat.coquilles = 0; etat.achats = {}; etat.equipe = {}; etat.talents = {}; etat.boude = {}; etat.nbCoups = 0; etat.magasin = null;
+  majApparence();
   initialiserCarte(); placerHerosDepart();
   etat.ecran = "jeu";
   majCommandesVisibles();
@@ -2113,6 +2810,8 @@ function menuTitre(p) {
 function menuPrincipal() {
   return { titre: "Menu", items: [
     { txt: "Reprendre", action: () => fermerMenus() },
+    { txt: () => TEXTES.carnet, cache: () => !!etat.enigme, action: () => { fermerMenus(); ouvrirCarnet(); } },
+    { txt: () => TEXTES.magasin, cache: () => !!etat.enigme || !etat.drapeaux.baton, action: () => { fermerMenus(); ouvrirMagasin(); } },
     { txt: () => TEXTES.enigmeQuitter, cache: () => !etat.enigme, action: quitterEnigme },
     { txt: "Sauvegarde…", action: () => ouvrirMenu(menuSauvegarde()) },
     { txt: () => "Musique : " + (R.musique ? "oui" : "non"), action: () => { R.musique = !R.musique; reglageChange(); } },
@@ -2152,7 +2851,7 @@ function menuQuitter() {
 }
 function quitterPartie(sauver) {
   const ok = sauver ? sauverPartie(true) : false;
-  fermerMenus(); etat.dialogue = null; etat.enigme = null; etat.debat = null;
+  fermerMenus(); etat.dialogue = null; etat.enigme = null; etat.debat = null; etat.magasin = null;
   etat.ecran = "demarrage";
   Son.arreterMusique();
   majCommandesVisibles();
