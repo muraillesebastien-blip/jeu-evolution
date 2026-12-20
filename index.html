@@ -148,7 +148,7 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.7";
+const VERSION = "0.7.1";
 
 // Personnages et objets qui « parlent » (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
@@ -2814,13 +2814,20 @@ function menuPrincipal() {
     { txt: () => TEXTES.magasin, cache: () => !!etat.enigme || !etat.drapeaux.baton, action: () => { fermerMenus(); ouvrirMagasin(); } },
     { txt: () => TEXTES.enigmeQuitter, cache: () => !etat.enigme, action: quitterEnigme },
     { txt: "Sauvegarde…", action: () => ouvrirMenu(menuSauvegarde()) },
+    { txt: "Options…", action: () => ouvrirMenu(menuOptions()) },
+    { txt: "Quitter…", action: () => ouvrirMenu(menuQuitter()) }
+  ] };
+}
+// Options : réglages du son, du texte et de l'affichage
+function menuOptions() {
+  return { titre: "Options", items: [
     { txt: () => "Musique : " + (R.musique ? "oui" : "non"), action: () => { R.musique = !R.musique; reglageChange(); } },
     { txt: () => "Bruitages : " + (R.effets ? "oui" : "non"), action: () => { R.effets = !R.effets; reglageChange(); } },
     { txt: () => "Vitesse du texte : " + VITESSES_TEXTE[R.vitesse].nom, action: () => { R.vitesse = (R.vitesse + 1) % VITESSES_TEXTE.length; reglageChange(); } },
     { txt: () => "Textes « Plus simple » : " + (R.simple ? "oui" : "non"), action: () => { R.simple = !R.simple; reglageChange(); } },
     { txt: () => "Afficher les images/s : " + (R.fps ? "oui" : "non"), action: () => { R.fps = !R.fps; reglageChange(); } },
     { txt: "Nouvelle partie…", action: () => ouvrirMenu(menuConfirmerNouvelle(false)) },
-    { txt: "Quitter…", action: () => ouvrirMenu(menuQuitter()) }
+    { txt: "Retour", action: fermerMenu }
   ] };
 }
 function reglageChange() { sauverReglages(); Son.appliquer(); majIconeSon(); }
