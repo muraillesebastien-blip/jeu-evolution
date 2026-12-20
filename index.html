@@ -148,7 +148,11 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.7.1";
+const VERSION = "0.8";
+
+// Notions validées par l'enseignant·e (fiche ✅ dans 02_Referentiel_UAA16.md) :
+// leurs textes n'affichent plus l'étiquette « provisoire ».
+const NOTIONS_VALIDEES = ["N01", "N02"];
 
 // Personnages et objets qui « parlent » (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
@@ -193,9 +197,9 @@ const DIALOGUES = {
   // --- Krôa ---
   kroa_accueil: [
     { qui: "kroa", texte: "Croâ ! Salut, {prenom} ! Moi, c'est Krôa, l'assistant le plus brillant du royaume." },
-    { qui: "kroa", ref: "N04", provisoire: true,
-      texte: "Et je descends des dinosaures, rien que ça ! Les oiseaux sont des dinosaures qui ont survécu.",
-      simple: "Et je descends des dinosaures ! Les oiseaux sont des dinosaures qui n'ont pas disparu." },
+    { qui: "kroa", ref: "N04",
+      texte: "Et je descends des dinosaures, rien que ça ! Les oiseaux sont les descendants des dinosaures qui ont survécu.",
+      simple: "Et je descends des dinosaures ! Les oiseaux descendent des dinosaures qui ont survécu." },
     { qui: "kroa", texte: "Si une bulle a un onglet « Plus simple », touche-le (ou {B}) pour lire un texte plus facile. Essaie ici !" ,
       simple: "Bravo, c'est le texte « Plus simple » ! Touche encore l'onglet (ou {B}) pour revenir au texte normal." },
     { qui: "kroa", ref: "N01", provisoire: true,
@@ -353,33 +357,35 @@ const DEBAT_N01 = [
 
 // Objectif affiché en haut de l'écran (le premier qui n'est pas atteint).
 // « si » = drapeau à obtenir. « compte » = trouvailles examinées sur 3.
+//  cible = personnage au-dessus duquel s'affiche un « ! »
 const OBJECTIFS = [
-  { si: "pancarte_lue",   texte: "Avance jusqu'à la pancarte et lis-la avec {A}" },
-  { si: "nautile_parle",  texte: "Parle à Vieux Nautile, devant la carrière" },
-  { si: "kroa_parle",     texte: "Entre dans la carrière et parle à Krôa" },
+  { si: "pancarte_lue",   texte: "Avance jusqu'à la pancarte et lis-la avec {A}", cible: "pancarte" },
+  { si: "nautile_parle",  texte: "Parle à Vieux Nautile, devant la carrière", cible: "nautile" },
+  { si: "kroa_parle",     texte: "Entre dans la carrière et parle à Krôa", cible: "kroa" },
   { si: "trouvailles",    texte: "Examine les trouvailles qui brillent", compte: true },
-  { si: "n01_reussi",     texte: "Retourne voir Krôa" },
-  { si: "gloubert_refute", texte: "Parle à Gloubert Vitfait" },
-  { si: "partie1_finie",  texte: "Retourne voir Vieux Nautile" },
+  { si: "n01_reussi",     texte: "Retourne voir Krôa", cible: "kroa" },
+  { si: "gloubert_refute", texte: "Parle à Gloubert Vitfait", cible: "gloubert" },
+  { si: "partie1_finie",  texte: "Retourne voir Vieux Nautile", cible: "nautile" },
   { si: "premier_coup",   texte: "Essaie ton bâton ({B}) sur un arbre, un rocher ou une poterie" },
-  { si: "n02_reussi",     texte: "Rejoins Krôa au pied de la falaise" },
-  { si: "gloubert2_refute", texte: "Gloubert est revenu : réponds-lui" },
-  { si: "plaque_vue",     texte: "Examine l'objet étrange au pied de la falaise" },
-  { si: "prologue_fini",  texte: "Montre la plaque à Vieux Nautile" },
-  { si: null,             texte: "Fin du prologue. Bravo ! La suite arrive bientôt." }
+  { si: "n02_reussi",     texte: "Rejoins Krôa au pied de la falaise", cible: "kroa" },
+  { si: "gloubert2_refute", texte: "Gloubert est revenu : réponds-lui", cible: "gloubert2" },
+  { si: "plaque_vue",     texte: "Examine l'objet étrange au pied de la falaise", cible: "plaque" },
+  { si: "prologue_fini",  texte: "Montre la plaque à Vieux Nautile", cible: "nautile" },
+  { si: "ch1_arrivee",    texte: "Prends le chemin du bas : direction la Falaise !" },
+  { si: null,             texte: "Le chapitre 1 se joue à la Falaise, par le chemin du bas." }
 ];
 
 // Textes de l'interface
 const TEXTES = {
   titre: "Céphalides :\nl'énigme des Humains",   // \n = retour à la ligne
-  sousTitre: "UAA 16 · prologue · v" + VERSION,
+  sousTitre: "UAA 16 · prologue et chapitre 1 · v" + VERSION,
   toucher: "Touchez l'écran pour commencer",
   toucherClavier: "Appuyez sur Espace ou cliquez pour commencer",
   continuer: "Touchez pour continuer",
   intro: [
     "Ce jeu se passe dans un futur très lointain, des dizaines de millions d'années après la disparition des humains.",
     "Le monde, les Céphalides et les autres habitants sont imaginaires. La science, elle, est exacte.",
-    "Version de test : seul le prologue est jouable."
+    "Version de test : le prologue et le chapitre 1 sont jouables."
   ],
   aideTactile: "Croix : se déplacer · A : agir · Menu : réglages",
   aideClavier: "Flèches ou ZQSD : se déplacer · Espace : agir · Échap : menu",
@@ -627,8 +633,7 @@ const ONGLETS_MAGASIN = [
 //  .  herbe        ,  herbe fleurie   =  chemin     ~  eau      s  sable
 //  T  arbre        #  falaise (couches de roche)    o  rocher   m  muret
 //  g  sol de la carrière (gravier)    r  rocher sur le sol de la carrière
-const CARTE_ID = "carriere";
-const CARTE = [
+const CARTE_CARRIERE = [
   "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
   "TTTT################################TTTT",
   "TTTT################################TTTT",
@@ -656,17 +661,17 @@ const CARTE = [
 ];
 
 // Position de départ du héros (en tuiles)
-const DEPART = { tx: 19, ty: 21, dir: "haut" };
+const DEPART_CARRIERE = { tx: 19, ty: 21, dir: "haut" };
 
 // Personnages et objets placés sur la carte (positions en tuiles).
 //  ensuite : nouvelle place une fois le drapeau « si » obtenu
 //  absentSi : l'objet disparaît une fois ce drapeau obtenu
 //  trouvaille : objet à examiner (une petite étoile brille au-dessus)
-const OBJETS_CARTE = [
+const OBJETS_CARRIERE = [
   { id: "pancarte",  sprite: "pancarte",  tx: 19, ty: 18 },
   { id: "nautile",   sprite: "nautile",   tx: 19, ty: 13, dir: "bas",
     ensuite: { si: "nautile_parle", tx: 21, ty: 14, dir: "gauche" } },
-  { id: "kroa",      sprite: "kroa",      tx: 18, ty: 9,
+  { id: "kroa",      sprite: "kroa",      tx: 18, ty: 9, absentSi: "ch1_arrivee",
     ensuite: { si: "partie1_finie", tx: 24, ty: 7 } },
   { id: "coquille",  sprite: "coquille",  tx: 8,  ty: 7,  trouvaille: true },
   { id: "empreinte", sprite: "empreinte", tx: 14, ty: 11, trouvaille: true },
@@ -687,6 +692,273 @@ const OBJETS_CARTE = [
   { id: "pot2",    sprite: "pot",     decor: "pot", tx: 35, ty: 9 },
   { id: "pot3",    sprite: "pot",     decor: "pot", tx: 22, ty: 21 }
 ];
+
+/* ---------- Fossiles dessinés dans la falaise (énigme N02) ---------- */
+// Une couche par rangée : rangée 1 = couche du haut (la plus récente).
+const FOSSILES_CARRIERE = [
+  { icone: "plaque",   tx: 25, ty: 1, cache: "gloubert2_refute" },
+  { icone: "feuille",  tx: 22, ty: 2 },
+  { icone: "coquille", tx: 26, ty: 3 },
+  { icone: "poisson",  tx: 23, ty: 5 }
+];
+
+/* ---------- Chapitre 1 : la Falaise (N03, attendu A1) ---------- */
+Object.assign(PERSONNAGES, { pancarte_f: { nom: "Pancarte" } });
+Object.assign(DIALOGUES, {
+  pancarte_f: [
+    { qui: "pancarte", texte: "La Falaise. Dix couches de roche, empilées comme les pages d'un très vieux livre." },
+    { qui: "pancarte", texte: "Le chemin du bas ramène à la carrière de Vieux Nautile." }
+  ],
+  kroa_f_intro: [
+    { qui: "kroa", texte: "Croâ ! Bienvenue à la Falaise, {prenom}. Regarde toutes ces couches !" },
+    { qui: "kroa", texte: "Imaginons que chaque couche garde la trace d'une grande étape de l'histoire de la vie. C'est un modèle, bien sûr." },
+    { qui: "kroa", texte: "Voici dix grandes étapes. Range-les de la plus ancienne à la plus récente." }
+  ],
+  kroa_f_horloge: [
+    { qui: "kroa", texte: "Ces durées sont énormes : des milliards d'années ! Difficile de se les imaginer." },
+    { qui: "kroa", ref: "N03", provisoire: true,
+      texte: "Alors imaginons que toute l'histoire de la Terre, 4 540 millions d'années, tienne en une seule journée de 24 heures.",
+      simple: "Imaginons que toute l'histoire de la Terre tienne en une seule journée." },
+    { qui: "kroa", texte: "À minuit pile, la Terre se forme. À quelle heure arrivent les autres ? À toi de jouer !" }
+  ],
+  kroa_f_apres: [
+    { qui: "kroa", texte: "Gloubert est encore là… Il a sûrement une idée à lui. Va lui répondre !" }
+  ],
+  kroa_f_fin: [
+    { qui: "kroa", texte: "Croâ ! Tu as remarqué ? Sur l'horloge, Homo sapiens n'arrive que dans les 6 dernières secondes." },
+    { qui: "kroa", texte: "Et regarde tout en haut de la falaise : la couche des Humains est toute fine. Une toute petite page du livre !" },
+    { qui: "kroa", texte: "J'ai noté cet indice dans ton carnet. Bravo, tu as terminé le chapitre 1 !" }
+  ],
+  kroa_f_rappel: [
+    { qui: "kroa", texte: "Le chapitre 1 est terminé. La suite arrive bientôt ! Tu peux encore chercher des coquilles." }
+  ],
+  kroa_n03_reussite: [
+    { qui: "kroa", texte: "Croâ ! Parfait ! Voilà les grandes étapes dans le bon ordre." },
+    { qui: "kroa", ref: "N03", provisoire: true,
+      texte: "L'histoire de la vie se reconstitue grâce aux fossiles, aux roches et aux comparaisons entre êtres vivants actuels.",
+      simple: "On retrouve l'histoire de la vie grâce aux fossiles et aux roches." },
+    { qui: "kroa", ref: "N03", provisoire: true,
+      texte: "Les êtres vivants sont apparus progressivement : d'abord des organismes d'une seule cellule, pendant très longtemps, puis des organismes de plus en plus diversifiés.",
+      simple: "La vie a commencé avec des bactéries minuscules dans l'océan. Les animaux et les plantes sont arrivés beaucoup plus tard." }
+  ],
+  kroa_horloge_reussite: [
+    { qui: "kroa", ref: "N03", provisoire: true,
+      texte: "Sur cette horloge, les animaux n'arrivent qu'après 20 h 50, les dinosaures vers 22 h 47… et Homo sapiens dans les 6 dernières secondes !",
+      simple: "Les animaux arrivent le soir. Les humains, à la toute dernière seconde !" }
+  ],
+  gloubertf_intro: [
+    { qui: "gloubert", texte: "Ha ! Les grandes étapes, je les connais par cœur. Écoute le maître !" }
+  ],
+  gloubertf_fin: [
+    { qui: "gloubert", texte: "Bon… D'accord. L'histoire de la vie est un peu plus longue que je ne pensais." },
+    { qui: "gloubert", texte: "Mais ma découverte capitale, elle, va tout changer. Vous verrez !" },
+    { qui: "kroa", texte: "Croâ ! Encore gagné, avec des preuves. Viens me voir, j'ai quelque chose à te montrer." }
+  ],
+  route_fermee: [
+    { qui: "heros", texte: "Ce chemin mène à la Falaise. Je dois d'abord terminer le travail ici." }
+  ]
+});
+
+// Énigme 1 du chapitre 1 : la frise en tuiles (10 grandes étapes).
+// Dates arrondies du référentiel (N03). « icone » = petit dessin de la tuile.
+const FRISE_N03 = {
+  ref: "N03", provisoire: true, type: "tuiles",
+  titre: "Énigme : les grandes étapes de la vie",
+  consigne: "Place les 10 étapes, de la plus ancienne (1) à la plus récente (10).",
+  consigneClavier: "Place les 10 étapes, de la plus ancienne (1) à la plus récente (10).",
+  etapes: [
+    { court: "Terre", icone: "terre", texte: "Formation de la Terre (il y a 4 540 Ma)" },
+    { court: "Vie", icone: "vie", texte: "Premières traces de vie : des micro-organismes dans les océans (au moins 3 500 Ma)",
+      erreur: "Pour qu'il y ait de la vie, il faut d'abord… une planète ! Cherche le tout début.",
+      erreurSimple: "Il faut d'abord que la Terre existe." },
+    { court: "Oxygène", icone: "oxygene", texte: "Grande Oxydation : l'oxygène produit par des cyanobactéries s'accumule dans l'air (≈ 2 400 Ma)",
+      erreur: "Cet oxygène a été produit par des êtres vivants, des cyanobactéries. Il fallait donc que la vie existe déjà.",
+      erreurSimple: "Ce sont des êtres vivants qui ont fait cet oxygène. La vie était donc déjà là." },
+    { court: "Animaux", icone: "meduse", texte: "Premiers animaux pluricellulaires à corps mou (≈ 600 Ma)",
+      erreur: "Pendant très longtemps, la vie n'était faite que d'êtres d'une seule cellule. Les animaux arrivent bien plus tard.",
+      erreurSimple: "Les animaux sont arrivés très tard. Avant, il n'y avait que des êtres minuscules." },
+    { court: "Cambrien", icone: "trilobite", texte: "Explosion cambrienne : coquilles, squelettes et yeux (≈ 539 Ma)",
+      erreur: "L'explosion cambrienne, avec ses coquilles et ses squelettes, vient après les premiers animaux à corps mou.",
+      erreurSimple: "D'abord des animaux tout mous, ensuite des animaux à coquille." },
+    { court: "Plantes", icone: "plante", texte: "Premières plantes sur la terre ferme (≈ 470 Ma)",
+      erreur: "Les premières plantes sur la terre ferme sont plus récentes que l'explosion cambrienne.",
+      erreurSimple: "Les plantes sur la terre ferme sont arrivées après." },
+    { court: "4 membres", icone: "tetrapode", texte: "Premiers vertébrés à quatre membres, encore surtout aquatiques (≈ 365 Ma)",
+      erreur: "Les premiers vertébrés à quatre membres sont plus récents (≈ 365 Ma). Cherche une étape plus ancienne.",
+      erreurSimple: "Les animaux à quatre pattes sont plus récents. Cherche plus ancien." },
+    { court: "Dinosaures", icone: "dinosaure", texte: "Premiers dinosaures (≈ 230 Ma)",
+      erreur: "Les dinosaures sont arrivés bien après les premiers vertébrés à quatre membres.",
+      erreurSimple: "Les dinosaures sont plus récents. Cherche plus ancien." },
+    { court: "Extinction", icone: "meteorite", texte: "Disparition des dinosaures non aviens (66 Ma)",
+      erreur: "Pour que les dinosaures disparaissent, il faut d'abord qu'ils apparaissent !",
+      erreurSimple: "D'abord les dinosaures apparaissent, ensuite ils disparaissent." },
+    { court: "Sapiens", icone: "humain", texte: "Homo sapiens apparaît en Afrique (≈ 300 000 ans)",
+      erreur: "Idée reçue ! Homo sapiens est apparu il y a environ 300 000 ans, bien après la disparition des dinosaures non aviens.",
+      erreurSimple: "Non ! Les humains sont arrivés bien après les dinosaures." }
+  ],
+  ordreAffiche: [6, 2, 9, 0, 4, 7, 1, 8, 3, 5],
+  indice: [
+    { qui: "kroa", texte: "D'abord la planète, puis des êtres minuscules pendant très longtemps. Les animaux, les plantes et les humains arrivent beaucoup plus tard." }
+  ],
+  reussite: "kroa_n03_reussite",
+  drapeau: "f_frise_reussi"
+};
+
+// Énigme 2 du chapitre 1 : l'horloge de 24 h (4 540 Ma = 24 heures).
+// « heure » = position sur l'horloge (en heures décimales).
+const HORLOGE_N03 = {
+  ref: "N03", provisoire: true, type: "horloge",
+  titre: "Énigme : l'horloge de 24 h",
+  consigne: "Minuit = la Terre se forme. Maintenant = 24 h.",
+  questions: [
+    { evt: "Premières traces de vie", court: "Vie", heure: 5.5,
+      choix: [
+        { texte: "0 h 01", retour: "Trop tôt ! La Terre s'est formée à minuit, et la vie a mis environ un milliard d'années à apparaître." },
+        { texte: "5 h 30", juste: true, retour: "Oui ! La vie apparaît tôt : il y a au moins 3,5 milliards d'années." },
+        { texte: "21 h 00", retour: "Trop tard ! La vie est apparue très tôt, il y a au moins 3,5 milliards d'années." }
+      ] },
+    { evt: "Premiers animaux à corps mou", court: "Animaux", heure: 20.83,
+      choix: [
+        { texte: "8 h 00", retour: "Trop tôt ! Pendant très longtemps, il n'y avait que des êtres d'une seule cellule." },
+        { texte: "23 h 59", retour: "Trop tard ! 23 h 59, ce serait il y a environ 3 Ma. Les premiers animaux ont environ 600 Ma." },
+        { texte: "20 h 50", juste: true, retour: "Oui ! Les animaux n'arrivent qu'en fin de journée, vers 20 h 50." }
+      ] },
+    { evt: "Premiers dinosaures", court: "Dinos", heure: 22.78,
+      choix: [
+        { texte: "22 h 47", juste: true, retour: "Oui ! Les dinosaures arrivent vers 22 h 47, il y a environ 230 Ma." },
+        { texte: "12 h 00", retour: "Trop tôt ! À midi, c'est-à-dire il y a environ 2 270 Ma, il n'y avait encore aucun animal." },
+        { texte: "18 h 00", retour: "Trop tôt ! À 18 h, c'est-à-dire il y a environ 1 135 Ma, il n'y avait encore aucun animal." }
+      ] },
+    { evt: "Homo sapiens", court: "Sapiens", heure: 23.99,
+      choix: [
+        { texte: "23 h 00", retour: "Trop tôt ! À 23 h, c'est-à-dire il y a environ 190 Ma, c'était le temps des dinosaures." },
+        { texte: "Avec les dinosaures", retour: "Idée reçue ! Les dinosaures non aviens ont disparu il y a 66 Ma, bien avant Homo sapiens." },
+        { texte: "6 dernières secondes", juste: true, retour: "Oui ! Homo sapiens (≈ 300 000 ans) arrive dans les 6 dernières secondes de la journée." }
+      ] }
+  ],
+  indice: [
+    { qui: "kroa", texte: "La journée dure 4 540 millions d'années. Une heure, c'est donc environ 190 millions d'années." }
+  ],
+  reussite: "kroa_horloge_reussite",
+  drapeau: "f_horloge_reussi"
+};
+
+// Débat N03 avec Gloubert
+const DEBAT_N03 = [
+  { ref: "N03",
+    gloubert: "Les humains chassaient les dinosaures, c'est évident ! Ils vivaient ensemble.",
+    question: "Gloubert a-t-il raison ?",
+    choix: [
+      { texte: "Oui : ils ont vécu à la même époque.",
+        retour: "Non ! Les dinosaures non aviens ont disparu il y a 66 Ma. Homo sapiens n'est apparu qu'il y a environ 300 000 ans.",
+        retourSimple: "Non : les dinosaures avaient disparu depuis très, très longtemps quand les humains sont arrivés." },
+      { texte: "Non : des dizaines de millions d'années les séparent.", juste: true,
+        retour: "Non, Gloubert : les dinosaures non aviens ont disparu il y a 66 Ma, et Homo sapiens est apparu il y a environ 300 000 ans.",
+        retourSimple: "Non : les dinosaures avaient disparu bien avant l'arrivée des humains." }
+    ],
+    reaction: "Hmpf. Ça faisait pourtant une belle histoire…" },
+  { ref: "N03",
+    gloubert: "De toute façon, toutes les espèces sont apparues en même temps, au tout début !",
+    question: "Que réponds-tu à Gloubert ?",
+    choix: [
+      { texte: "C'est vrai : elles sont toutes là depuis le début.",
+        retour: "Non : les êtres vivants sont apparus progressivement. Pendant très longtemps, il n'y avait que des organismes d'une seule cellule.",
+        retourSimple: "Non : au début, il n'y avait que des êtres minuscules. Les autres sont arrivés petit à petit." },
+      { texte: "Non : elles sont apparues petit à petit, sur des milliards d'années.", juste: true,
+        retour: "Non : d'abord des organismes d'une seule cellule, pendant très longtemps, puis des organismes de plus en plus diversifiés.",
+        retourSimple: "Non : d'abord des êtres minuscules, puis petit à petit des êtres plus variés." },
+      { texte: "Non : elles sont toutes apparues avec les dinosaures.",
+        retour: "Non : bien des êtres vivants sont plus anciens que les dinosaures, comme les animaux à corps mou ou les premières plantes.",
+        retourSimple: "Non : beaucoup d'êtres vivants existaient bien avant les dinosaures." }
+    ],
+    reaction: "Petit à petit… Moi, je préfère les choses rapides." }
+];
+
+CARNET.push(
+  { id: "N03", si: "f_frise_reussi", titre: "Fiche N03 : les grandes étapes de la vie", bulles: [
+    { qui: "carnet", ref: "N03", provisoire: true,
+      texte: "L'histoire de la vie se reconstitue grâce aux fossiles, aux roches et aux comparaisons entre êtres vivants actuels.",
+      simple: "On retrouve l'histoire de la vie grâce aux fossiles et aux roches." },
+    { qui: "carnet", ref: "N03", provisoire: true,
+      texte: "Les êtres vivants sont apparus progressivement : d'abord des organismes d'une seule cellule, pendant très longtemps, puis des organismes de plus en plus diversifiés.",
+      simple: "La vie a commencé avec des bactéries minuscules dans l'océan. Les animaux, les plantes et les humains sont arrivés beaucoup plus tard." },
+    { qui: "carnet", ref: "N03", provisoire: true, texte: "4 540 Ma : formation de la Terre. Au moins 3 500 Ma : premières traces de vie. ≈ 2 400 Ma : Grande Oxydation." },
+    { qui: "carnet", ref: "N03", provisoire: true, texte: "≈ 600 Ma : premiers animaux à corps mou. ≈ 539 Ma : explosion cambrienne. ≈ 470 Ma : premières plantes sur la terre ferme." },
+    { qui: "carnet", ref: "N03", provisoire: true, texte: "≈ 365 Ma : premiers vertébrés à quatre membres. ≈ 230 Ma : premiers dinosaures. 66 Ma : disparition des dinosaures non aviens." },
+    { qui: "carnet", ref: "N03", provisoire: true, texte: "≈ 300 000 ans : Homo sapiens. Sur une journée de 24 h, il arrive dans les 6 dernières secondes." },
+    { qui: "carnet", ref: "N03", provisoire: true,
+      texte: "Idées reçues : « Les humains ont vécu en même temps que les dinosaures » et « Toutes les espèces sont apparues en même temps ». Faux !" }
+  ] },
+  { id: "indice2", si: "ch1_fini", titre: "Indice 2 : une couche toute fine", bulles: [
+    { qui: "carnet", texte: "Dans la Falaise, la couche des Humains est toute fine, tout en haut." },
+    { qui: "carnet", texte: "Sur l'horloge de 24 h, Homo sapiens n'arrive que dans les 6 dernières secondes." },
+    { qui: "carnet", texte: "Les Humains n'occupent donc qu'un tout petit moment de l'histoire de la vie." }
+  ] }
+);
+
+const CARTE_FALAISE = [
+  "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  "TTTTTT############################TTTTTT",
+  "TTTT..############################..TTTT",
+  "TTT...############################...TTT",
+  "TT....############################....TT",
+  "TT....############################....TT",
+  "T.....############################.....T",
+  "T.,...############################.....T",
+  "T.....############################...,.T",
+  "T.....############################.....T",
+  "T.....############################.....T",
+  "T......................................T",
+  "T..........,...........................T",
+  "T...T..............==............,.....T",
+  "T..................==..................T",
+  "T.......,..........==.......T..........T",
+  "T..................==..................T",
+  "T...........T......==.............T....T",
+  "T..................==.......,..........T",
+  "T.....,............==..................T",
+  "T..................==........T.........T",
+  "T.........,........==..................T",
+  "T..T...............==.............,..T.T",
+  "TTTTTTTTTTTTTTTTTTT==TTTTTTTTTTTTTTTTTTT"
+];
+const OBJETS_FALAISE = [
+  { id: "pancarte_f", sprite: "pancarte", tx: 21, ty: 20 },
+  { id: "kroa_f",     sprite: "kroa",     tx: 18, ty: 12 },
+  { id: "gloubert_f", sprite: "gloubert", tx: 26, ty: 13, dir: "gauche", presentSi: "f_horloge_reussi", absentSi: "f_gloubert_refute" },
+  { id: "f_arbre1", sprite: "arbre_c", decor: "arbre", tx: 8,  ty: 14 },
+  { id: "f_arbre2", sprite: "arbre_c", decor: "arbre", tx: 31, ty: 16 },
+  { id: "f_arbre3", sprite: "arbre_c", decor: "arbre", tx: 12, ty: 20 },
+  { id: "f_arbre4", sprite: "arbre_c", decor: "arbre", tx: 27, ty: 21 },
+  { id: "f_rocher1", sprite: "rocher", decor: "rocher", tx: 5,  ty: 12 },
+  { id: "f_rocher2", sprite: "rocher", decor: "rocher", tx: 34, ty: 13 },
+  { id: "f_pot1", sprite: "pot", decor: "pot", tx: 15, ty: 12 },
+  { id: "f_pot2", sprite: "pot", decor: "pot", tx: 24, ty: 11 },
+  { id: "f_pot3", sprite: "pot", decor: "pot", tx: 36, ty: 20 }
+];
+const OBJECTIFS_FALAISE = [
+  { si: "f_frise_reussi",    texte: "Parle à Krôa, au pied de la falaise", cible: "kroa_f" },
+  { si: "f_horloge_reussi",  texte: "Parle encore à Krôa : l'horloge de 24 h", cible: "kroa_f" },
+  { si: "f_gloubert_refute", texte: "Gloubert est là : réponds-lui", cible: "gloubert_f" },
+  { si: "ch1_fini",          texte: "Retourne voir Krôa", cible: "kroa_f" },
+  { si: null,                texte: "Fin du chapitre 1. Bravo ! La suite arrive bientôt." }
+];
+// 10 couches, de la plus récente (en haut) à la plus ancienne (en bas)
+const COUCHES_FALAISE = [
+  ["#e8c170", "#ffcd75"], ["#d9c9a3", "#e8c170"], ["#c28569", "#b86f50"], ["#94b0c2", "#566c86"], ["#b86f50", "#7a4841"],
+  ["#566c86", "#333c57"], ["#8a5a44", "#7a4841"], ["#7a4841", "#5d275d"], ["#5d275d", "#333c57"], ["#333c57", "#1a1c2c"]
+];
+
+// Toutes les cartes du jeu. « sorties » : bords de carte qui mènent ailleurs.
+const CARTES = {
+  carriere: { nom: "La carrière de Tentacule-sur-Roche", carte: CARTE_CARRIERE, depart: DEPART_CARRIERE,
+    objets: OBJETS_CARRIERE, objectifs: OBJECTIFS, fossiles: FOSSILES_CARRIERE,
+    couches: [["#d9c9a3", "#e8c170"], ["#b86f50", "#c28569"], ["#94b0c2", "#566c86"], ["#7a4841", "#8a5a44"]],
+    sorties: [{ bord: "bas", vers: "falaise", si: "prologue_fini" }] },
+  falaise: { nom: "Chapitre 1 : la Falaise", carte: CARTE_FALAISE, depart: { tx: 19, ty: 21, dir: "haut" },
+    objets: OBJETS_FALAISE, objectifs: OBJECTIFS_FALAISE, fossiles: [], couches: COUCHES_FALAISE, coucheFine: true,
+    sorties: [{ bord: "bas", vers: "carriere" }] }
+};
 
 // Emplacements pour les images fournies par l'enseignant·e (PNG en base64).
 // Laisser "" pour garder le dessin fait par le code.
@@ -712,8 +984,34 @@ const IMAGES_FOURNIES = {
    MOTEUR (constantes, état du jeu, carte, collisions)
    ===================================================================== */
 const LARGEUR = 384, HAUTEUR = 216, TUILE = 16;
-const COLS = CARTE[0].length, LIGNES = CARTE.length;
-const CARTE_L = COLS * TUILE, CARTE_H = LIGNES * TUILE;
+// Carte en cours (changée par definirCarte)
+let CARTE_ID, CARTE, DEPART, OBJETS_CARTE, OBJECTIFS_CARTE, FOSSILES_CARTE, COUCHES_CARTE, COLS, LIGNES, CARTE_L, CARTE_H;
+function definirCarte(id) {
+  const k = CARTES[id];
+  CARTE_ID = id; CARTE = k.carte; DEPART = k.depart; OBJETS_CARTE = k.objets; OBJECTIFS_CARTE = k.objectifs;
+  FOSSILES_CARTE = k.fossiles; COUCHES_CARTE = k.couches;
+  COLS = CARTE[0].length; LIGNES = CARTE.length; CARTE_L = COLS * TUILE; CARTE_H = LIGNES * TUILE;
+}
+definirCarte("carriere");
+// Changer de carte : décor, personnages, héros au point d'arrivée. La
+// bouderie repart à zéro à chaque chapitre.
+function chargerCarte(id, annoncer) {
+  definirCarte(id);
+  preparerDecor(); initialiserCarte(); placerHerosDepart();
+  etat.boude = {}; etat.nbCoups = 0; etat.effets = [];
+  if (id === "falaise") etat.drapeaux.ch1_arrivee = true;
+  if (annoncer) { toast(CARTES[id].nom, 240); Son.effet("ok"); sauverEtIndiquer(); }
+}
+// Le héros atteint-il un bord de carte qui mène ailleurs ?
+function verifierSorties() {
+  const h = etat.heros;
+  for (const s of CARTES[CARTE_ID].sorties || []) {
+    if (s.bord === "bas" && h.y > CARTE_H - 6) {
+      if (s.si && !etat.drapeaux[s.si]) { h.y = CARTE_H - 14; h.dir = "haut"; ouvrirDialogue("route_fermee"); return; }
+      chargerCarte(s.vers, true); return;
+    }
+  }
+}
 const SOLIDES = { "T": 1, "#": 1, "~": 1, "o": 1, "m": 1, "r": 1 };
 const DIRS = ["bas", "haut", "gauche", "droite"];
 const VITESSE_MARCHE = 1.25;               // pixels par image (60 images/s)
@@ -853,6 +1151,7 @@ function maj() {
     h.bouge = true; h.anim++;
   } else { h.bouge = false; h.anim = 0; }
 
+  verifierSorties();
   // Sauvegarde automatique discrète toutes les 10 secondes si le héros a bougé
   if (etat.t % 600 === 0) {
     const pos = Math.round(h.x) + "," + Math.round(h.y);
@@ -871,7 +1170,7 @@ function drapeauAtteint(cle) {
   return !!etat.drapeaux[cle];
 }
 function objectifActuel() {
-  for (const o of OBJECTIFS) {
+  for (const o of OBJECTIFS_CARTE) {
     if (o.si && drapeauAtteint(o.si)) continue;
     return o.texte + (o.compte ? " (" + nbTrouvailles() + "/" + nbTrouvaillesTotal() + ")" : "");
   }
@@ -879,19 +1178,10 @@ function objectifActuel() {
 }
 // Personnage vers lequel pointe l'objectif (un « ! » s'affiche au-dessus)
 function cibleObjectif() {
-  const D = etat.drapeaux;
-  if (!D.pancarte_lue) return "pancarte";
-  if (!D.nautile_parle) return "nautile";
-  if (!D.kroa_parle) return "kroa";
-  if (!drapeauAtteint("trouvailles")) return null;     // les étoiles suffisent
-  if (!D.n01_reussi) return "kroa";
-  if (!D.gloubert_refute) return "gloubert";
-  if (!D.partie1_finie) return "nautile";
-  if (!D.premier_coup) return null;
-  if (!D.n02_reussi) return "kroa";
-  if (!D.gloubert2_refute) return "gloubert2";
-  if (!D.plaque_vue) return "plaque";
-  if (!D.prologue_fini) return "nautile";
+  for (const o of OBJECTIFS_CARTE) {
+    if (o.si && drapeauAtteint(o.si)) continue;
+    return o.cible || null;
+  }
   return null;
 }
 
@@ -942,6 +1232,15 @@ function interagir(p) {
       else ouvrirDialogue("kroa_apres_plaque", finir());
       break;
     case "plaque": ouvrirDialogue("plaque_etrange", finir("plaque_vue")); break;
+    case "pancarte_f": ouvrirDialogue("pancarte_f", finir()); break;
+    case "kroa_f":
+      if (!D.f_frise_reussi) ouvrirDialogue(D.f_frise_vue ? "kroa_reprise" : "kroa_f_intro", finir("f_frise_vue", () => lancerEnigme(FRISE_N03)));
+      else if (!D.f_horloge_reussi) ouvrirDialogue(D.f_horloge_vue ? "kroa_reprise" : "kroa_f_horloge", finir("f_horloge_vue", () => lancerEnigme(HORLOGE_N03)));
+      else if (!D.f_gloubert_refute) ouvrirDialogue("kroa_f_apres", finir());
+      else if (!D.ch1_fini) ouvrirDialogue("kroa_f_fin", finir("ch1_fini", () => { toast("Nouvel indice dans le carnet !", 300); Son.effet("sauve"); }));
+      else ouvrirDialogue("kroa_f_rappel", finir());
+      break;
+    case "gloubert_f": lancerDebat(p, DEBAT_N03, "gloubertf_intro", "gloubertf_fin", "f_gloubert_refute"); break;
     case "gloubert2": lancerDebat(p, DEBAT_N02, "gloubert2_intro", "gloubert2_fin", "gloubert2_refute"); break;
     case "gloubert":
       if (!D.n01_reussi) ouvrirDialogue("gloubert_occupe", finir());
@@ -952,8 +1251,9 @@ function interagir(p) {
 
 /* ---------- Énigme : remettre des étapes dans l'ordre ---------- */
 function lancerEnigme(def) {
-  etat.enigme = { def, places: 0, sel: 0, secousse: -1, tSecousse: 0, fin: 0, rects: [] };
-  etat.enigme.sel = premiereCarteLibre();
+  etat.toasts = [];   // on efface les annonces de carte pour garder l'énigme lisible
+  etat.enigme = { def, places: 0, sel: 0, secousse: -1, tSecousse: 0, fin: 0, rects: [], q: 0 };
+  if (def.type !== "horloge") etat.enigme.sel = premiereCarteLibre();
   Son.effet("menu");
 }
 function carteLibre(rang) { const e = etat.enigme; return e.def.ordreAffiche[rang] >= e.places; }
@@ -963,6 +1263,8 @@ function premiereCarteLibre() {
   return 0;
 }
 function majEnigme(appuis, taps) {
+  if (etat.enigme.def.type === "horloge") { majHorloge(appuis, taps); return; }
+  if (etat.enigme.def.type === "tuiles") { majTuiles(appuis, taps); return; }
   const e = etat.enigme, def = e.def, n = def.ordreAffiche.length;
   if (e.tSecousse > 0) e.tSecousse--;
   if (e.fin > 0) { if (--e.fin === 0) terminerEnigme(); return; }
@@ -1106,16 +1408,19 @@ function majDialogue(appuis, taps) {
 // Vérification au chargement : signale dans la console les bulles trop longues
 function verifierTextes() {
   const tous = Object.assign({}, DIALOGUES);
-  for (const en of [ENIGME_N01, ENIGME_N02]) {
+  for (const en of [ENIGME_N01, ENIGME_N02, FRISE_N03, HORLOGE_N03]) {
+    if (!en.etapes) { tous["horloge_" + en.ref] = en.questions.flatMap(q => q.choix.map(c => ({ qui: "kroa", texte: c.retour }))); }
+    if (!en.etapes) continue;
     tous["indice_" + en.ref] = en.indice;
     tous["erreurs_" + en.ref] = en.etapes.filter(e => e.erreur).map(e => ({ qui: "kroa", texte: e.erreur, simple: e.erreurSimple }));
   }
   CARNET.forEach(f => { tous["carnet_" + f.id] = f.bulles; });
-  DEBAT_N01.concat(DEBAT_N02).forEach((q, k) => {
+  DEBAT_N01.concat(DEBAT_N02, DEBAT_N03).forEach((q, k) => {
     tous["debat_" + k] = [{ qui: "gloubert", texte: q.gloubert }, { qui: "gloubert", texte: q.reaction }]
       .concat(q.choix.map(c => ({ qui: "kroa", texte: c.retour, simple: c.retourSimple })));
     q.choix.forEach(c => { if (mesurer(typographier(c.texte)) > LARGEUR - 40) console.warn("Réponse trop longue : " + c.texte); });
   });
+  for (const ch of JSON.stringify([DIALOGUES, FRISE_N03, HORLOGE_N03, DEBAT_N03, CARNET])) if (/[^\x00-\x7f]/.test(ch) && !caractereConnu(ch) && !"\u00a0".includes(ch)) console.warn("Caractère absent de la police : " + ch);
   ENIGME_N01.etapes.concat(ENIGME_N02.etapes).forEach(e => {
     if (couperLignes(typographier(e.texte), 336).length > 1) console.warn("Carte d'énigme sur 2 lignes : " + e.texte);
   });
@@ -1259,6 +1564,7 @@ const POLICE_GLYPHES = {
   "/": "....#|....#|...#.|..#..|..#..|.#...|#....|#....",
   "+": ".....|.....|..#..|..#..|#####|..#..|..#..|.....",
   "=": "....|....|....|####|....|####",
+  "≈": ".....|.....|.##.#|#..#.|.....|.##.#|#..#.",
   "%": "##..#|##..#|...#.|..#..|..#..|.#...|#..##|#..##",
   "*": "...|#.#|.#.|#.#",
   "·": ".|.|.|.|#",
@@ -1644,12 +1950,12 @@ function dessinerTuile(c, tx, ty) {
     case "#": {
       // Couches de roche : chaque rangée de tuiles a sa couleur (de la plus
       // récente en haut à la plus ancienne en bas). Simple décor.
-      const couches = [
-        ["#d9c9a3", "#e8c170"], ["#b86f50", "#c28569"], ["#94b0c2", "#566c86"], ["#7a4841", "#8a5a44"]
-      ];
-      const n = Math.min(3, Math.max(0, ty - 1)), [c1, c2] = couches[n];
+      const couches = COUCHES_CARTE;
+      const n = Math.min(couches.length - 1, Math.max(0, ty - 1)), [c1, c2] = couches[n];
       rect(c, x, y, 16, 16, c1);
       rect(c, x, y + 5, 16, 1, c2); rect(c, x, y + 11, 16, 2, c2);
+      // Falaise du chapitre 1 : la couche du haut contient une couche très fine
+      if (CARTES[CARTE_ID].coucheFine && ty === 1) { rect(c, x, y + 7, 16, 2, "#f4f4f4"); rect(c, x, y + 9, 16, 1, "#94b0c2"); }
       for (let i = 0; i < 2; i++) {
         const a = Math.floor(hasard(tx, ty, i) * 16), b = Math.floor(hasard(tx, ty, i + 3) * 10) + 2;
         rect(c, x + a, y + b, 1, 3, "#333c57");
@@ -1721,7 +2027,7 @@ function rendreMonde() {
   // au-dessus du personnage à aller voir
   const libreEcran = !etat.dialogue && !etat.menus.length && !etat.enigme && !etat.magasin;
   // Fossiles visibles dans la falaise (décor de l'énigme N02)
-  for (const f of FOSSILES_FALAISE) {
+  for (const f of FOSSILES_CARTE) {
     if (f.cache && etat.drapeaux[f.cache]) continue;
     dessinerIconeFossile(g, f.icone, f.tx * 16 + 2 - cx, f.ty * 16 + 2 - cy);
   }
@@ -1838,7 +2144,7 @@ function rendreDialogue() {
     d.rectSimple = { x1: xd - 6, y1: by - 24, x2: xd + w + 6, y2: by + 4 };
     xd -= 6;
   }
-  if (b.provisoire) {
+  if (b.provisoire && !NOTIONS_VALIDEES.includes(b.ref)) {
     const lab = TEXTES.provisoire + (b.ref ? " · " + b.ref : "");
     const w = mesurer(lab) + 8;
     xd -= w;
@@ -1857,14 +2163,6 @@ function rendreDialogue() {
   }
 }
 
-/* ---------- Fossiles dessinés dans la falaise (énigme N02) ---------- */
-// Une couche par rangée : rangée 1 = couche du haut (la plus récente).
-const FOSSILES_FALAISE = [
-  { icone: "plaque",   tx: 25, ty: 1, cache: "gloubert2_refute" },
-  { icone: "feuille",  tx: 22, ty: 2 },
-  { icone: "coquille", tx: 26, ty: 3 },
-  { icone: "poisson",  tx: 23, ty: 5 }
-];
 const COUCHES_SCHEMA = [
   { coul: "#d9c9a3", trait: "#e8c170", icone: "plaque" },
   { coul: "#b86f50", trait: "#c28569", icone: "feuille" },
@@ -1994,12 +2292,12 @@ function bouder(p) {
   etat.secondesBoude = s;
   Son.effet("erreur");
   if (CEPHALIDES[p.sprite]) { const h = etat.heros; p.dir = { bas: "haut", haut: "bas", gauche: "droite", droite: "gauche" }[h.dir]; }
-  ouvrirDialogue("boude_" + (p.sprite === "gloubert" ? "gloubert" : p.id), () => { p.dir = p.dirBase; });
+  ouvrirDialogue("boude_" + p.sprite, () => { p.dir = p.dirBase; });
 }
 function boudeur(p) {
   const fin = etat.boude[p.id];
   if (!fin || fin <= etat.t) return false;
-  const nom = remplir(PERSONNAGES[p.sprite === "gloubert" ? "gloubert" : p.id].nom);
+  const nom = remplir(PERSONNAGES[p.sprite].nom);
   toast(TEXTES.boudeEncore.replace("{nom}", nom).replace("{s}", Math.ceil((fin - etat.t) / 60)), 120);
   Son.effet("retour");
   p.dir = p.dirBase;
@@ -2218,13 +2516,196 @@ function rendreMagasin() {
   ecrire(g, typographier(aide), 12, 184, "#94b0c2");
 }
 
+/* ---------- Icônes des grandes étapes (16 × 16) ---------- */
+function dessinerIconeEtape(c, nom, x, y) {
+  const o = "#1a1c2c";
+  switch (nom) {
+    case "terre":
+      ellipse(c, x + 8, y + 8, 7, 7, o); ellipse(c, x + 8, y + 8, 6, 6, "#3b5dc9");
+      rect(c, x + 4, y + 5, 4, 3, "#38b764"); rect(c, x + 9, y + 9, 3, 3, "#38b764"); pix(c, x + 5, y + 4, "#73eff7"); break;
+    case "vie":
+      ellipse(c, x + 5, y + 9, 3.5, 3, o); ellipse(c, x + 5, y + 9, 2.5, 2, "#a7f070");
+      ellipse(c, x + 11, y + 6, 3.5, 3, o); ellipse(c, x + 11, y + 6, 2.5, 2, "#38b764"); pix(c, x + 11, y + 6, "#2d6a3e"); pix(c, x + 5, y + 9, "#2d6a3e"); break;
+    case "oxygene":
+      for (const [a, b, r] of [[5, 11, 3], [10, 6, 3.5], [12, 12, 2]]) { ellipse(c, x + a, y + b, r + 1, r + 1, o); ellipse(c, x + a, y + b, r, r, "#73eff7"); pix(c, x + a - 1, y + b - 1, "#f4f4f4"); } break;
+    case "meduse":
+      ellipse(c, x + 8, y + 6, 6, 4.5, o); ellipse(c, x + 8, y + 6, 5, 3.5, "#c9a3d9"); rect(c, x + 3, y + 7, 11, 2, "#c9a3d9");
+      for (const a of [4, 7, 10, 12]) rect(c, x + a, y + 9, 1, 5 + (a % 2), "#c9a3d9"); break;
+    case "trilobite":
+      ellipse(c, x + 8, y + 8, 5, 7, o); ellipse(c, x + 8, y + 8, 4, 6, "#b86f50");
+      for (const b of [5, 8, 11]) rect(c, x + 4, y + b, 9, 1, "#7a4841"); rect(c, x + 8, y + 3, 1, 11, "#e8c170"); break;
+    case "plante":
+      rect(c, x + 8, y + 3, 1, 12, "#2d6a3e");
+      for (const b of [4, 7, 10]) { rect(c, x + 4, y + b, 4, 2, "#38b764"); rect(c, x + 9, y + b + 1, 4, 2, "#38b764"); }
+      rect(c, x + 3, y + 14, 11, 1, "#8a5a44"); break;
+    case "tetrapode":
+      rect(c, x + 2, y + 7, 11, 4, o); rect(c, x + 3, y + 8, 9, 2, "#38b764"); rect(c, x + 12, y + 6, 3, 3, "#38b764"); pix(c, x + 13, y + 6, o);
+      for (const a of [4, 10]) { rect(c, x + a, y + 10, 1, 3, "#2d6a3e"); } rect(c, x, y + 9, 3, 1, "#38b764"); break;
+    case "dinosaure":
+      rect(c, x + 3, y + 8, 8, 4, "#257179"); rect(c, x + 10, y + 3, 2, 6, "#257179"); rect(c, x + 10, y + 2, 4, 2, "#257179");
+      rect(c, x + 1, y + 9, 3, 1, "#257179"); rect(c, x + 4, y + 12, 1, 3, "#257179"); rect(c, x + 9, y + 12, 1, 3, "#257179"); pix(c, x + 12, y + 2, "#f4f4f4"); break;
+    case "meteorite":
+      for (let i = 0; i < 6; i++) rect(c, x + 1 + i, y + 1 + i, 2, 2, i < 3 ? "#ffcd75" : "#ef7d57");
+      ellipse(c, x + 11, y + 11, 4, 4, o); ellipse(c, x + 11, y + 11, 3, 3, "#ef7d57"); pix(c, x + 10, y + 10, "#ffcd75"); break;
+    case "humain":
+      ellipse(c, x + 8, y + 3, 2.5, 2.5, "#f4f4f4"); rect(c, x + 7, y + 6, 3, 5, "#f4f4f4"); rect(c, x + 5, y + 7, 7, 1, "#f4f4f4");
+      rect(c, x + 7, y + 11, 1, 4, "#f4f4f4"); rect(c, x + 9, y + 11, 1, 4, "#f4f4f4"); break;
+  }
+}
+
+/* ---------- Énigme « tuiles » : la frise des 10 grandes étapes ---------- */
+// Même principe que les cartes (etapes dans le bon ordre, ordreAffiche),
+// mais avec 10 petites tuiles et une barre qui montre le texte complet.
+function majTuiles(appuis, taps) {
+  const e = etat.enigme, def = e.def, n = def.ordreAffiche.length;
+  if (e.tSecousse > 0) e.tSecousse--;
+  if (e.fin > 0) { if (--e.fin === 0) terminerEnigme(); return; }
+  if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
+  if (appuis.has("B")) { e.indice = true; ouvrirDialogue(def.indice); return; }
+  for (const a of appuis.liste || []) {
+    const pas = a === "gauche" ? -1 : a === "droite" ? 1 : a === "haut" ? -5 : a === "bas" ? 5 : 0;
+    if (!pas) continue;
+    let r = e.sel;
+    for (let k = 0; k < n; k++) { r = (r + pas + n * 5) % n; if (carteLibre(r)) break; }
+    e.sel = r; Son.effet("blip");
+  }
+  if (appuis.has("A") && carteLibre(e.sel)) { choisirCarte(e.sel); return; }
+  for (const t of taps) {
+    if (e.rectPlacer && dans(t, e.rectPlacer) && carteLibre(e.sel)) { choisirCarte(e.sel); return; }
+    for (const r of e.rects) if (dans(t, r) && carteLibre(r.rang)) {
+      if (e.sel === r.rang) { choisirCarte(r.rang); return; }      // 2e toucher = placer
+      e.sel = r.rang; Son.effet("blip");
+    }
+  }
+}
+function rendreTuiles() {
+  const e = etat.enigme, def = e.def, n = def.etapes.length;
+  g.globalAlpha = 0.6; rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c"); g.globalAlpha = 1;
+  cadre(4, 4, LARGEUR - 8, HAUTEUR - 8);
+  ecrireCentre(g, typographier(def.titre), LARGEUR / 2, 4, "#ffcd75");
+  ecrireCentre(g, typographier(def.consigne), LARGEUR / 2, 17, "#94b0c2");
+  // Frise : 10 cases
+  for (let i = 0; i < n; i++) {
+    const x = 12 + i * 36, y = 33, ok = i < e.places, suiv = i === e.places && !e.fin;
+    rect(g, x, y, 34, 30, suiv ? "#ffcd75" : "#f4f4f4");
+    rect(g, x + 1, y + 1, 32, 28, ok ? "#257179" : "#333c57");
+    ecrire(g, String(i + 1), x + 3, y - 1, ok ? "#a7f070" : "#94b0c2");
+    if (ok) dessinerIconeEtape(g, def.etapes[i].icone, x + 13, y + 11);
+  }
+  ecrire(g, typographier("ancien"), 12, 62, "#566c86");
+  { const s = typographier("récent"); ecrire(g, s, LARGEUR - 12 - mesurer(s), 62, "#566c86"); }
+  // Tuiles : 2 rangées de 5
+  e.rects = [];
+  def.ordreAffiche.forEach((num, rang) => {
+    const et = def.etapes[num], libreT = num >= e.places, sel = libreT && rang === e.sel && !e.fin;
+    const dx = (rang === e.secousse && e.tSecousse > 0) ? Math.round(Math.sin(e.tSecousse * 1.3) * 3) : 0;
+    const x = 14 + (rang % 5) * 72 + dx, y = 78 + Math.floor(rang / 5) * 40;
+    rect(g, x, y, 68, 36, sel ? "#ffcd75" : libreT ? "#94b0c2" : "#333c57");
+    rect(g, x + 1, y + 1, 66, 34, sel ? "#5d275d" : "#333c57");
+    if (libreT) {
+      dessinerIconeEtape(g, et.icone, x + 26, y + 3);
+      ecrireCentre(g, typographier(et.court), x + 34, y + 19, sel ? "#ffcd75" : "#f4f4f4");
+    } else ecrireCentre(g, "n° " + (num + 1), x + 34, y + 11, "#38b764");
+    e.rects.push({ x1: x - 1, y1: y - 1, x2: x + 69, y2: y + 37, rang });
+  });
+  // Barre du bas : texte complet de la tuile choisie + bouton « Placer »
+  const choix = def.etapes[def.ordreAffiche[e.sel]];
+  e.rectPlacer = null;
+  if (choix && carteLibre(e.sel) && !e.fin) {
+    const lignes = couperLignes(typographier(choix.texte), 290);
+    lignes.slice(0, 2).forEach((l, i) => ecrire(g, l, 12, 160 + i * INTERLIGNE, "#f4f4f4"));
+    e.rectPlacer = bouton(306, 164, 66, "Placer", true);
+  }
+  const aide = typographier(Commandes.tactile ? TEXTES.enigmeAideTactile : TEXTES.enigmeAideClavier);
+  ecrire(g, aide, 12, 192, "#94b0c2");
+  if (def.provisoire && !NOTIONS_VALIDEES.includes(def.ref)) {
+    const lab = TEXTES.provisoire + " · " + def.ref, w = mesurer(lab) + 8;
+    rect(g, LARGEUR - 12 - w, 194, w, 12, "#ef7d57"); ecrire(g, lab, LARGEUR - 8 - w, 192, "#1a1c2c");
+  }
+}
+
+/* ---------- Énigme « horloge » : l'histoire de la Terre en 24 h ---------- */
+function majHorloge(appuis, taps) {
+  const e = etat.enigme, def = e.def, q = def.questions[e.q];
+  if (e.fin > 0) { if (--e.fin === 0) terminerEnigme(); return; }
+  if (appuis.has("menu")) { ouvrirMenu(menuPrincipal()); return; }
+  if (appuis.has("B")) { e.indice = true; ouvrirDialogue(def.indice); return; }
+  for (const a of appuis.liste || []) {
+    if (a === "haut") { e.sel = (e.sel + q.choix.length - 1) % q.choix.length; Son.effet("blip"); }
+    if (a === "bas") { e.sel = (e.sel + 1) % q.choix.length; Son.effet("blip"); }
+  }
+  let choisi = appuis.has("A") ? e.sel : -1;
+  for (const t of taps) for (const r of e.rects) if (dans(t, r)) { e.sel = r.i; choisi = r.i; }
+  if (choisi < 0) return;
+  const c = q.choix[choisi];
+  if (c.juste) {
+    Son.effet("ok");
+    ouvrirDialogue([{ qui: "kroa", ref: def.ref, provisoire: def.provisoire, texte: c.retour }], () => {
+      if (!etat.enigme) return;
+      e.q++; e.sel = 0;
+      if (e.q >= def.questions.length) { e.fin = 30; Son.effet("sauve"); }
+    });
+  } else {
+    Son.effet("erreur");
+    ouvrirDialogue([{ qui: "kroa", ref: def.ref, provisoire: def.provisoire, texte: c.retour }]);
+  }
+}
+function rendreHorloge() {
+  const e = etat.enigme, def = e.def, fini = e.q >= def.questions.length, q = def.questions[Math.min(e.q, def.questions.length - 1)];
+  g.globalAlpha = 0.6; rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c"); g.globalAlpha = 1;
+  cadre(4, 4, LARGEUR - 8, HAUTEUR - 8);
+  ecrireCentre(g, typographier(def.titre), LARGEUR / 2, 4, "#ffcd75");
+  ecrireCentre(g, typographier(def.consigne), LARGEUR / 2, 17, "#94b0c2");
+  // Cadran
+  const cx = 96, cy = 118, r = 62;
+  ellipse(g, cx, cy, r + 2, r + 2, "#f4f4f4"); ellipse(g, cx, cy, r, r, "#333c57"); ellipse(g, cx, cy, r - 14, r - 14, "#1a1c2c");
+  // La nuit des temps : seulement des êtres d'une seule cellule pendant très longtemps (pas de couleur seule : légende)
+  for (let h = 0; h < 24; h++) {
+    const a = (h / 24) * Math.PI * 2 - Math.PI / 2, l = h % 6 === 0 ? 8 : 4;
+    for (let k = 0; k < l; k++) pix(g, Math.round(cx + Math.cos(a) * (r - 1 - k)), Math.round(cy + Math.sin(a) * (r - 1 - k)), "#94b0c2");
+  }
+  ecrireCentre(g, "0 h", cx, cy - r + 8, "#f4f4f4"); ecrireCentre(g, "12 h", cx, cy + r - 22, "#f4f4f4");
+  ecrire(g, "6 h", cx + r - 30, cy - 7, "#f4f4f4"); ecrire(g, "18 h", cx - r + 12, cy - 7, "#f4f4f4");
+  // Événements déjà placés
+  const places = def.questions.slice(0, e.q);
+  places.forEach((p, i) => {
+    const a = (p.heure / 24) * Math.PI * 2 - Math.PI / 2;
+    for (let k = 0; k < r - 16; k += 2) pix(g, Math.round(cx + Math.cos(a) * k), Math.round(cy + Math.sin(a) * k), "#ffcd75");
+    const px = Math.round(cx + Math.cos(a) * (r - 7)), py = Math.round(cy + Math.sin(a) * (r - 7));
+    ellipse(g, px, py, 4, 4, "#1a1c2c"); ellipse(g, px, py, 3, 3, "#ffcd75");
+  });
+  // Légende des événements placés (sous le cadran à droite)
+  places.forEach((p, i) => ecrire(g, (i + 1) + ". " + typographier(p.court), 12 + i * 44, 186, "#ffcd75"));
+  ellipse(g, cx, cy, 3, 3, "#f4f4f4");
+  // Question et réponses
+  e.rects = [];
+  if (!fini) {
+    const titre = couperLignes(typographier("À quelle heure : " + q.evt + " ?"), 180);
+    titre.forEach((l, i) => ecrire(g, l, 186, 40 + i * INTERLIGNE, "#f4f4f4"));
+    q.choix.forEach((c, i) => {
+      const y = 84 + i * 24, sel = i === e.sel;
+      rect(g, 186, y, 182, 20, sel ? "#ffcd75" : "#94b0c2"); rect(g, 187, y + 1, 180, 18, sel ? "#5d275d" : "#333c57");
+      ecrireCentre(g, typographier(c.texte), 277, y + 2, sel ? "#ffcd75" : "#f4f4f4");
+      e.rects.push({ x1: 184, y1: y - 1, x2: 370, y2: y + 21, i });
+    });
+  }
+  const aide = typographier(Commandes.tactile ? "Touche une réponse · B : un indice" : "Flèches et Espace · X : un indice");
+  ecrire(g, aide, 186, 160, "#94b0c2");
+  if (def.provisoire && !NOTIONS_VALIDEES.includes(def.ref)) {
+    const lab = TEXTES.provisoire + " · " + def.ref, w = mesurer(lab) + 8;
+    rect(g, LARGEUR - 12 - w, 194, w, 12, "#ef7d57"); ecrire(g, lab, LARGEUR - 8 - w, 192, "#1a1c2c");
+  }
+}
+
 /* ---------- Écran de l'énigme ---------- */
 function rendreEnigme() {
+  if (etat.enigme.def.type === "horloge") { rendreHorloge(); return; }
+  if (etat.enigme.def.type === "tuiles") { rendreTuiles(); return; }
   const e = etat.enigme, def = e.def, n = def.etapes.length;
   g.globalAlpha = 0.6; rect(g, 0, 0, LARGEUR, HAUTEUR, "#1a1c2c"); g.globalAlpha = 1;
   cadre(4, 4, LARGEUR - 8, HAUTEUR - 8);
   ecrireCentre(g, typographier(def.titre), LARGEUR / 2, 6, "#ffcd75");
-  if (def.provisoire) {
+  if (def.provisoire && !NOTIONS_VALIDEES.includes(def.ref)) {
     const lab = TEXTES.provisoire + " · " + def.ref, w = mesurer(lab) + 8;
     rect(g, LARGEUR - 12 - w, HAUTEUR - 22, w, 12, "#ef7d57"); ecrire(g, lab, LARGEUR - 8 - w, HAUTEUR - 24, "#1a1c2c");
   }
@@ -2590,7 +3071,9 @@ function validerPartie(o) {
   if (!prenomValide(o.prenom)) return { ok: false, erreur: "Cette sauvegarde est abîmée (prénom illisible)." };
   const d = { prenom: o.prenom.trim(), x: null, y: null, dir: DIRS.includes(o.dir) ? o.dir : "bas", drapeaux: {} };
   // La position n'est reprise que si la sauvegarde vient de la même carte
-  if (o.carte === CARTE_ID && Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < CARTE_L && o.y < CARTE_H) { d.x = o.x; d.y = o.y; }
+  d.carte = CARTES[o.carte] ? o.carte : "carriere";
+  const kc = CARTES[d.carte].carte;
+  if (Number.isFinite(o.x) && Number.isFinite(o.y) && o.x > 0 && o.y > 0 && o.x < kc[0].length * TUILE && o.y < kc.length * TUILE) { d.x = o.x; d.y = o.y; }
   if (o.drapeaux && typeof o.drapeaux === "object") for (const k in o.drapeaux) if (o.drapeaux[k] === true) d.drapeaux[k] = true;
   d.coquilles = Number.isInteger(o.coquilles) && o.coquilles >= 0 && o.coquilles < 100000 ? o.coquilles : 0;
   d.achats = {}; d.equipe = {}; d.talents = {};
@@ -2605,7 +3088,7 @@ function appliquerPartie(d) {
   etat.coquilles = d.coquilles; etat.achats = d.achats; etat.equipe = d.equipe; etat.talents = d.talents;
   etat.boude = {}; etat.nbCoups = 0; etat.effets = []; etat.magasin = null;
   majApparence();
-  initialiserCarte(); placerHerosDepart();
+  chargerCarte(d.carte, false);
   if (d.x !== null && libre(d.x, d.y)) { etat.heros.x = d.x; etat.heros.y = d.y; }
   etat.heros.dir = d.dir;
   etat.dialogue = null; etat.menus = []; etat.enigme = null; etat.debat = null;
@@ -2766,7 +3249,7 @@ function commencerJeu(prenom) {
   etat.prenom = prenom; etat.drapeaux = {}; etat.enigme = null; etat.debat = null; etat.dialogue = null;
   etat.coquilles = 0; etat.achats = {}; etat.equipe = {}; etat.talents = {}; etat.boude = {}; etat.nbCoups = 0; etat.magasin = null;
   majApparence();
-  initialiserCarte(); placerHerosDepart();
+  chargerCarte("carriere", false);
   etat.ecran = "jeu";
   majCommandesVisibles();
   sauverPartie(true);
