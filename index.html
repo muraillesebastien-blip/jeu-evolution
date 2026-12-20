@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a1c2c">
-<title>Évolution du vivant – prototype M0 (v0.2)</title>
+<title>Céphalides : l’énigme des Humains</title>
 <meta name="claude:search" content="Prototype technique d’un jeu d’aventure pédagogique en pixel art, en vue de dessus, jouable sur smartphone à l’horizontale. On déplace un jeune paléontologue céphalide avec une croix tactile ou le clavier, on parle à des personnages et on teste le texte, le son et la sauvegarde.">
 <style>
 /* =========================================================
@@ -148,7 +148,7 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.2";
+const VERSION = "0.3";
 
 // Personnages qui parlent (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
@@ -190,7 +190,7 @@ const DIALOGUES = {
 
 // Textes de l'interface
 const TEXTES = {
-  titre: "Évolution du vivant",
+  titre: "Céphalides :\nl'énigme des Humains",   // \n = retour à la ligne
   sousTitre: "UAA 16 · prototype technique M0 · v" + VERSION,
   toucher: "Touchez l'écran pour commencer",
   toucherClavier: "Appuyez sur Espace ou cliquez pour commencer",
@@ -1081,7 +1081,7 @@ function fondStrates(decal) {
   rect(g, 0, 0, LARGEUR, HAUTEUR, "#41a6f6");
   rect(g, 0, 0, LARGEUR, 40, "#3b5dc9");
   for (let i = 0; i < 5; i++) {
-    const x = Math.round((i * 97 + decal * 0.2) % (LARGEUR + 60)) - 40, y = 10 + (i * 13) % 26;
+    const x = Math.round((i * 97 + decal * 0.2) % (LARGEUR + 60)) - 40, y = 6 + (i * 7) % 12;
     rect(g, x, y, 34, 6, "#f4f4f4"); rect(g, x + 6, y - 4, 18, 4, "#f4f4f4"); rect(g, x + 2, y + 6, 30, 1, "#94b0c2");
   }
   const couches = ["#38b764", "#d9c9a3", "#b86f50", "#94b0c2", "#7a4841", "#566c86"];
@@ -1095,8 +1095,8 @@ function fondStrates(decal) {
 }
 function rendreTitre(demarrage) {
   fondStrates(etat.t);
-  ecrireCentre(g, TEXTES.titre, LARGEUR / 2, 46, "#f4f4f4", 2, "#1a1c2c");
-  ecrireCentre(g, TEXTES.sousTitre, LARGEUR / 2, 78, "#ffcd75", 1, "#1a1c2c");
+  typographier(TEXTES.titre).split("\n").forEach((l, i) => ecrireCentre(g, l, LARGEUR / 2, 22 + i * 28, "#f4f4f4", 2, "#1a1c2c"));
+  ecrireCentre(g, TEXTES.sousTitre, LARGEUR / 2, 82, "#ffcd75", 1, "#1a1c2c");
   // Le héros et Krôa sur la falaise
   const f = [1, 0, 2, 0][Math.floor(etat.t / 12) % 4];
   g.drawImage(SPRITES.heros, 0, 0, 16, 24, 176, 98, 16, 24);
@@ -1426,12 +1426,12 @@ function lireTexteImporte(texte) {
 }
 function exporterFichier() {
   const d = donneesPartie();
-  d._info = "Sauvegarde du jeu « Évolution du vivant ». Ne pas modifier ce fichier.";
+  d._info = "Sauvegarde du jeu « Céphalides : l’énigme des Humains ». Ne pas modifier ce fichier.";
   const blob = new Blob([JSON.stringify(d, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   const nom = (etat.prenom || "partie").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || "partie";
-  a.href = url; a.download = "evolution_sauvegarde_" + nom + ".json";
+  a.href = url; a.download = "cephalides_sauvegarde_" + nom + ".json";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
