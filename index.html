@@ -148,7 +148,7 @@ body { position: fixed; inset: 0; color: #f4f4f4;
    - simple: "..." = version du bouton « Plus simple ».
    ===================================================================== */
 
-const VERSION = "0.3";
+const VERSION = "0.4";
 
 // Personnages qui parlent (nom affiché au-dessus de la bulle)
 const PERSONNAGES = {
@@ -724,19 +724,38 @@ function dessinerCephalide(c, pal, dir, f, perso) {
     rect(c, 2, 9, 3, 3, "#f4f4f4"); rect(c, 2, 10, 2, 2, "#1a1c2c");
   }
   if (perso === "heros") {
-    // Chapeau d'exploration et foulard
-    if (cote) { rect(c, 6, 0, 6, 3, "#e8c170"); rect(c, 6, 2, 6, 1, "#8a5a44"); rect(c, 3, 3, 11, 1, "#c28569"); }
-    else { rect(c, 5, 0, 6, 3, "#e8c170"); rect(c, 5, 2, 6, 1, "#8a5a44"); rect(c, 2, 3, 12, 1, "#c28569"); }
-    if (cote) { rect(c, 4, 13, 9, 2, "#ffcd75"); rect(c, 12, 14, 2, 3, "#ffcd75"); }
-    else if (dir === "haut") { rect(c, 3, 13, 10, 2, "#ffcd75"); rect(c, 9, 14, 2, 3, "#e8c170"); }
-    else rect(c, 3, 13, 10, 2, "#ffcd75");
+    // Héros : casquette, sacoche en bandoulière et pinceau de fouilleur
+    const haut = dir === "haut";
+    // Bandoulière et sacoche
+    if (cote) { rect(c, 5, 12, 8, 1, "#7a4841"); rect(c, 10, 13, 4, 4, "#8a5a44"); rect(c, 10, 13, 4, 1, "#c28569"); pix(c, 12, 14, "#ffcd75"); }
+    else if (haut) { rect(c, 3, 12, 10, 1, "#7a4841"); rect(c, 2, 13, 4, 4, "#8a5a44"); rect(c, 2, 13, 4, 1, "#c28569"); }
+    else { rect(c, 3, 12, 10, 1, "#7a4841"); rect(c, 10, 13, 4, 4, "#8a5a44"); rect(c, 10, 13, 4, 1, "#c28569"); pix(c, 12, 14, "#ffcd75"); }
+    // Pinceau (manche en bois, poils sombres)
+    if (cote) { rect(c, 0, 15, 4, 1, "#e8c170"); pix(c, 0, 14, "#7a4841"); pix(c, 0, 15, "#7a4841"); }
+    else if (!haut) { rect(c, 1, 14, 1, 5, "#e8c170"); rect(c, 1, 12, 1, 2, "#7a4841"); }
+    // Casquette
+    if (cote) { rect(c, 5, 1, 8, 3, "#3b5dc9"); rect(c, 6, 1, 3, 1, "#41a6f6"); rect(c, 1, 4, 6, 1, "#3b5dc9"); }
+    else if (haut) { rect(c, 4, 1, 8, 3, "#3b5dc9"); rect(c, 5, 1, 3, 1, "#41a6f6"); rect(c, 6, 4, 4, 1, "#333c57"); }
+    else { rect(c, 4, 1, 8, 3, "#3b5dc9"); rect(c, 5, 1, 3, 1, "#41a6f6"); rect(c, 3, 4, 10, 1, "#333c57"); pix(c, 8, 1, "#ffcd75"); }
   }
   if (perso === "nautile") {
-    // Sourcils blancs et canne
-    if (dir === "bas") { rect(c, 3, 8, 3, 1, "#f4f4f4"); rect(c, 10, 8, 3, 1, "#f4f4f4"); }
-    if (cote) rect(c, 2, 8, 3, 1, "#f4f4f4");
+    // Vieux Nautile : coquille de nautile en chapeau, lunettes, sourcils blancs, canne
+    const ccx = cote ? 9.5 : 8;
+    ellipse(c, ccx, 2.6, 4.6, 2.6, "#d9c9a3");
+    for (const dx of [-3, -1, 1, 3]) rect(c, Math.round(ccx + dx), 1, 1, 3, "#b86f50");
+    pix(c, Math.round(ccx + (cote ? -3 : 3)), 2, "#5d275d");
+    if (dir === "bas") {
+      rect(c, 2, 8, 5, 5, "#ffcd75"); rect(c, 9, 8, 5, 5, "#ffcd75"); rect(c, 7, 10, 2, 1, "#ffcd75");
+      rect(c, 3, 9, 3, 3, "#f4f4f4"); rect(c, 10, 9, 3, 3, "#f4f4f4");
+      rect(c, 4, 10, 2, 2, "#1a1c2c"); rect(c, 10, 10, 2, 2, "#1a1c2c");
+      rect(c, 2, 7, 4, 1, "#f4f4f4"); rect(c, 10, 7, 4, 1, "#f4f4f4");
+    }
+    if (cote) {
+      rect(c, 1, 8, 5, 5, "#ffcd75"); rect(c, 2, 9, 3, 3, "#f4f4f4"); rect(c, 2, 10, 2, 2, "#1a1c2c");
+      rect(c, 1, 7, 4, 1, "#f4f4f4");
+    }
     const xc = cote ? 1 : 14;
-    rect(c, xc, 11, 1, 11, "#8a5a44"); pix(c, cote ? 2 : 13, 11, "#8a5a44");
+    rect(c, xc, 13, 1, 9, "#8a5a44"); pix(c, cote ? 2 : 13, 13, "#8a5a44");
   }
 }
 function planchePersonnage(pal, perso) {

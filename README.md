@@ -5,4 +5,4 @@ Jeu d'aventure en HTML pour smartphone (tenu à l'horizontale) et ordinateur, de
 - **Jouer** : ouvrir la page GitHub Pages de ce dépôt.
 - Le jeu tient en un seul fichier, `index.html`, sans ressource externe. Il ne collecte aucune donnée : la sauvegarde reste dans le navigateur de l'élève.
 
-Version actuelle : **v0.3** (prototype technique M0).
+Version actuelle : **v0.4** (prototype technique M0).
